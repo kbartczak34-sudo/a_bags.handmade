@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import BagBuilderRendererStatus from "./bag-builder-renderer-status";
 import {
   ABAGS_FIDELITY_V4_FAMILY_SPECS,
   ABAGS_FIDELITY_V4_RENDERER_VERSION,
@@ -4181,6 +4182,7 @@ export default function BagBuilderFidelity3D() {
     let stageObserver: MutationObserver | null = null;
     let boundCanvas: HTMLCanvasElement | null = null;
     let contextLost = false;
+    let initializationFailed = false;
 
     const unbindCanvasEvents = () => {
       boundCanvas?.removeEventListener("webglcontextlost", handleContextLost);
@@ -4189,7 +4191,7 @@ export default function BagBuilderFidelity3D() {
     };
 
     const initialize = () => {
-      if (disposed || contextLost || rendererRef.current) return;
+      if (disposed || contextLost || initializationFailed || rendererRef.current) return;
       const canvas = canvasNode ?? canvasRef.current ?? stage.querySelector<HTMLCanvasElement>(".abags-fidelity3d-canvas");
       if (!canvas) {
         retryFrame = window.requestAnimationFrame(initialize);
@@ -4275,13 +4277,15 @@ export default function BagBuilderFidelity3D() {
         };
         requestAnimationFrame(paint);
       } catch (error) {
+        // An unavailable WebGL context cannot recover by trying every animation
+        // frame. Wait for an explicit retry or the context-restored event.
+        initializationFailed = true;
         rendererRef.current = null;
         publishRendererError(stage, canvas, error, "renderer-init-failed");
         setReady(false);
         stage.classList.remove("abags-pro3d-active", "abags-fidelity3d-active");
         stage.removeAttribute("data-abags-pro3d-ready");
         stage.removeAttribute("data-abags-fidelity3d-ready");
-        retryFrame = window.requestAnimationFrame(initialize);
       }
     };
 
@@ -4429,7 +4433,17 @@ export default function BagBuilderFidelity3D() {
     commitCamera({ rotation: DEFAULT_ROTATION, zoom: DEFAULT_ZOOM });
   };
 
+  const retryRenderer = () => {
+    // A user-requested retry may revalidate the same configuration, but only a
+    // freshly drawn framebuffer can promote it. Keep all project/camera state.
+    stage.removeAttribute("data-abags-final3d-blocked-signature");
+    setReady(false);
+    setRendererEpoch((value) => value + 1);
+  };
+
   return createPortal(
+    <>
+    <BagBuilderRendererStatus stage={stage} onRetry={retryRenderer} />
     <div
       className="abags-pro3d-layer abags-fidelity3d-layer"
       data-abags-pro3d
@@ -4517,7 +4531,8 @@ export default function BagBuilderFidelity3D() {
       </div>
 
       <p className="abags-pro3d-hint">Obrót 360° pokazuje rzeczywistą zmianę głębokości korpusu · pinch zoom · fason i dodatki aktualizują się na żywo.</p>
-    </div>,
+    </div>
+    </>,
     stage,
   );
 }

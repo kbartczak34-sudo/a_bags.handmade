@@ -291,6 +291,48 @@ async function main() {
 
     await send("Runtime.enable");
     await send("Page.enable");
+    // Exercise the customer's actual unsupported-WebGL path, including a failed
+    // manual retry and a successful retry without losing the chosen project.
+    const unavailableScript = await send("Page.addScriptToEvaluateOnNewDocument", { source: `(() => {
+      const nativeGetContext=HTMLCanvasElement.prototype.getContext;
+      window.__abagsUnavailable3d={allow:false,attempts:0};
+      HTMLCanvasElement.prototype.getContext=function(type,options){
+        if(type==='webgl'&&this.classList.contains('abags-fidelity3d-canvas')){
+          if(options?.preserveDrawingBuffer)window.__abagsUnavailable3d.attempts++;
+          if(!window.__abagsUnavailable3d.allow)return null;
+        }
+        return nativeGetContext.call(this,type,options);
+      };
+    })()` });
+    try {
+      await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+      await send("Page.navigate", { url: `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}abags-unavailable-3d=${Date.now()}` });
+      await open(false);
+      await waitFor(`Boolean(${stageExpression}?.querySelector('.abags-renderer-status button'))`, "visible fallback explanation");
+      await evaluate(`(() => {
+        const button=document.querySelector('.abags-vc-dialog button[data-builder-key="family"][data-builder-value="mini"]');
+        if(!button||button.disabled)throw new Error('Cannot edit the fallback project');
+        button.click();
+      })()`);
+      await waitFor(`${stageExpression}?.dataset.family==='mini'`, "editable fallback configuration");
+      await sleep(750);
+      const before = await evaluate(`({attempts:window.__abagsUnavailable3d.attempts,signature:${stageExpression}.dataset.builderSignature})`);
+      await sleep(750);
+      if (await evaluate("window.__abagsUnavailable3d.attempts") !== before.attempts) throw new Error("Unavailable WebGL keeps initializing without a customer retry.");
+      await click(`${stageSelector} .abags-renderer-status button`);
+      await waitFor(`window.__abagsUnavailable3d.attempts===${before.attempts + 1}`, "one explicit WebGL retry");
+      await sleep(750);
+      if (await evaluate("window.__abagsUnavailable3d.attempts") !== before.attempts + 1) throw new Error("A failed manual retry restarted the initialization loop.");
+      await evaluate("window.__abagsUnavailable3d.allow=true");
+      await click(`${stageSelector} .abags-renderer-status button`);
+      const recovered = await verified("manual retry after WebGL becomes available");
+      if (recovered.signature !== before.signature) throw new Error("Manual WebGL retry changed the chosen project.");
+      await waitFor(`!${stageExpression}.querySelector('.abags-renderer-status')`, "fallback explanation removed after verified 3D");
+      evidence.unavailableWebgl = { before, recovered };
+      console.log("unavailable WebGL: visible explanation, editable project, bounded failed retry and successful recovery PASS");
+    } finally {
+      await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: unavailableScript.identifier });
+    }
     for (const viewport of [
       { label: "desktop", width: 1440, height: 900, deviceScaleFactor: 1, mobile: false },
       { label: "tablet", width: 800, height: 900, deviceScaleFactor: 1, mobile: false },
