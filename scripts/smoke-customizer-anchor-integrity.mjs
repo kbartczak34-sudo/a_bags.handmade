@@ -193,6 +193,17 @@ if (view !== "Bok") {
   }
 }
 
+function assertNearSideOrnament(label, evidence) {
+  const mount = evidence?.ornament;
+  // Fringes and charm chains hang freely in a true side view. Verify the joint
+  // against the ornament-free body, rather than requiring the entire hanging
+  // bundle to overlap the bag's narrow projected silhouette.
+  if (!evidence?.front || evidence.front.sampled < 12 || evidence.duplicateOrnament
+    || !mount?.current || !mount.baselineVerified || mount.body < 12 || mount.attachment < 6) {
+    throw new Error(`${label}: near-side ornament must reappear attached after rotating the bag: ${JSON.stringify(evidence)}`);
+  }
+}
+
 async function main() {
   const binary = chromeBinary();
   const url = `${productionUrl}${productionUrl.includes("?") ? "&" : "?"}abags-anchor-integrity=${Date.now()}`;
@@ -377,17 +388,23 @@ async function main() {
         const px=Math.round((x*f/(gw/gh)/-z*.5+.5)*gw),py=Math.round((.5-y*f/-z*.5)*gh);
         const overlay=ornamentInWebgl?ornamentPixels:front.getContext('2d')?.getImageData(0,0,gw,gh).data;
         if(!overlay)return null;
-        let wood=0,knot=0;
+        let wood=0,knot=0,body=0,attachment=0;
         const radius=Math.max(3,Math.round(Math.min(gw,gh)*.01));
-        for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
+        const mountRadius=Math.max(radius,Math.round(Math.min(gw,gh)*.022));
+        for(let dy=-mountRadius;dy<=mountRadius;dy++)for(let dx=-mountRadius;dx<=mountRadius;dx++){
           const sx=px+dx,sy=py+dy;
-          if(sx<0||sx>=gw||sy<0||sy>=gh||dx*dx+dy*dy>radius*radius)continue;
+          const distance=dx*dx+dy*dy;
+          if(sx<0||sx>=gw||sy<0||sy>=gh||distance>mountRadius*mountRadius)continue;
           const i=((gh-1-sy)*gw+sx)*4;
+          // Never count the ornament itself as proof of contact with the body.
+          if(bodyPixels?.[i+3]>24)body++;
+          if(overlay[(sy*gw+sx)*4+3]>24)attachment++;
+          if(distance>radius*radius)continue;
           const [r,g,b,a]=(bodyPixels||glPixels).subarray(i,i+4);
           if(a>32&&r>110&&g>75&&b<190&&r>g&&g>b&&r-b>32&&g-b>8)wood++;
           if(overlay[(sy*gw+sx)*4+3]>24)knot++;
         }
-        return {point,current,wood,knot};
+        return {point,current,wood,knot,body,attachment,baselineVerified:Boolean(bodyPixels)};
       };
 
       const analyzeRigidHandle=()=>{
@@ -696,7 +713,7 @@ const analyze=(overlay,renderedPixels)=>{
         let near=await anchorEvidence();
         const appearance=await verifyAccessoryAppearance(`${label}-opposite-side`,near);
         near=await anchorEvidence();
-        if(near.front.sampled<12||near.front.contactRatio<.45||near.duplicateOrnament)throw new Error(`${label}: near-side ornament must reappear attached after rotating the bag: ${JSON.stringify(near)}`);
+        assertNearSideOrnament(label,near);
         await capture(`anchor-${label.toLowerCase()}-opposite-side.png`);
         await writeFile(path.join(qaDir,`anchor-${label.toLowerCase()}-occlusion.json`),JSON.stringify({far:results.find(item=>item.view==='Bok'),near:{...near,appearance}},null,2));
       }
