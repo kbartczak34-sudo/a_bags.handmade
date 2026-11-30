@@ -142,13 +142,15 @@ function mountedControls() {
     },
     useRef: current => ({ current }), useId: () => "camera-instructions",
     useMemo: fn => fn(), useEffect: fn => effects.push(fn), useLayoutEffect: () => {},
-    createPortal: node => node, AbagsCameraGesture, keyboardCamera, wheelCameraZoom,
+    createPortal: node => node, BagBuilderRendererStatus: () => null,
+    AbagsCameraGesture, keyboardCamera, wheelCameraZoom,
     DEFAULT_ROTATION: initial().rotation, DEFAULT_ZOOM: initial().zoom, CAMERA_LIMITS: limits,
     MIN_ZOOM: limits.minZoom, MAX_ZOOM: limits.maxZoom, EMPTY: { family: "tote", flap: "none" },
     clamp: (value, low, high) => Math.max(low, Math.min(high, value)),
   };
   runInNewContext(component, runtime);
-  const layer = runtime.exports.default();
+  const portal = runtime.exports.default();
+  const layer = portal.props.children.find(node => node?.props?.["data-abags-fidelity3d"]);
   const canvasNode = layer.props.children.find(node => node?.type === "canvas");
   canvasNode.props.ref(canvas);
   const pointer = (pointerId, x, y, button = 0) => ({ pointerId, button, clientX: x, clientY: y,

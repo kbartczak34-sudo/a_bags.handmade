@@ -241,3 +241,39 @@
   white-space:nowrap;
   border:0;
 }
+
+/* Keep the fallback explanation outside the hidden, unverified 3D layer. */
+.abags-bag-builder-stage > .abags-renderer-status {
+  position:absolute;
+  z-index:600;
+  inset-inline:1rem;
+  bottom:4.5rem;
+  max-width:29rem;
+  padding:1rem;
+  box-sizing:border-box;
+  border:1px solid #d9bdc1;
+  border-radius:1rem;
+  background:#fffaf7;
+  color:#49363b;
+  box-shadow:0 .25rem 1rem #49363b14;
+  text-align:left;
+  font-size:.875rem;
+  line-height:1.5;
+}
+.abags-renderer-status strong { display:block; font-size:1rem; }
+.abags-renderer-status p { margin:.35rem 0 .75rem; }
+.abags-renderer-status button {
+  min-height:2.75rem;
+  padding:.55rem .85rem;
+  border:1px solid #754b54;
+  border-radius:.6rem;
+  background:#754b54;
+  color:#fff;
+  font:inherit;
+  font-weight:600;
+  cursor:pointer;
+}
+.abags-renderer-status button:focus-visible { outline:3px solid #754b54; outline-offset:3px; }
+@media (max-width:620px) {
+  .abags-bag-builder-stage > .abags-renderer-status { inset-inline:.75rem; padding:.75rem; }
+}
