@@ -234,6 +234,17 @@ export default function StorefrontExperience() {
     };
   }, [modal]);
 
+  useEffect(() => {
+    const open = (event: Event) => {
+      const kind = (event as CustomEvent).detail;
+      if (kind === "quiz" || kind === "wishlist") {
+        if(kind === "quiz") { setQuizStep(0); setQuizAnswers([]); }
+        setModal(kind);
+      }
+    };
+    window.addEventListener("abags:open-shopping",open);
+    return () => window.removeEventListener("abags:open-shopping",open);
+  }, []);
   const stitchNames = useMemo(
     () => Array.from(new Set(products.map((product) => product.stitchType.trim()).filter(Boolean))),
     [products],

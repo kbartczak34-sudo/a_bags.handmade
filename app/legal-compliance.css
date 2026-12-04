@@ -122,7 +122,7 @@
  * The general-sibling selector is supported by old Android WebViews and
  * avoids :has(), which is unreliable in some vendor browsers.
  */
-.privacy-banner-server ~ .privacy-banner:not(.privacy-banner-server) {
+.privacy-banner-server:not([hidden]) ~ .privacy-banner:not(.privacy-banner-server) {
   display: none !important;
 }
 

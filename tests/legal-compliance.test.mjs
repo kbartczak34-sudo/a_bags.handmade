@@ -73,9 +73,11 @@ test("optional Instagram scripts are blocked by CSP until server-visible consent
 });
 
 test("server privacy form is never covered by a duplicate client banner on older Android browsers", () => {
+  const enhancer = read("app/legal-compliance-enhancer.tsx");
   const css = read("app/legal-compliance.css");
   const banner = read("app/privacy-consent-banner.tsx");
-  assert.match(css, /\.privacy-banner-server\s*~\s*\.privacy-banner:not\(\.privacy-banner-server\)\s*\{[\s\S]*?display:\s*none\s*!important/);
+  assert.match(css, /\.privacy-banner-server:not\(\[hidden\]\)\s*~\s*\.privacy-banner:not\(\.privacy-banner-server\)\s*\{[\s\S]*?display:\s*none\s*!important/);
+  assert.doesNotMatch(enhancer, /serverBanner\.remove\(\)|querySelector<HTMLElement>\("\.privacy-banner-server"\)\?\.remove\(\)/);
   assert.doesNotMatch(css, /body:has\(/);
   assert.match(banner, /method="post"/);
   assert.match(banner, /action="\/api\/privacy-choice"/);

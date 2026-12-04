@@ -13,7 +13,7 @@ const adminPanel = fs.readFileSync("app/panel/admin-panel.tsx", "utf8");
 const siteEditor = fs.readFileSync("app/panel/site-content-editor.tsx", "utf8");
 
 test("storefront defaults describe Agata bags as crocheted rather than woven", () => {
-  assert.match(defaults, /title: "Ręcznie szydełkowane"/);
+  assert.match(defaults, /lead: "Ręcznie szydełkowane torebki/);
   assert.match(defaults, /imageAlt: "Różowa ręcznie szydełkowana torebka a_bags\.handmade/);
   assert.match(defaults, /imageSublabel: "ręcznie szydełkowana"/);
   assert.match(defaults, /emptyText: "Nowe ręcznie szydełkowane modele/);
@@ -58,7 +58,7 @@ test("legacy template wording migrates by exact match without overwriting owner-
 });
 
 test("approved email CTA, review form and footer credit stay in storefront defaults", () => {
-  assert.match(defaults, /cta: "Porozmawiajmy o Twojej nowej torebce →"/);
+  assert.match(defaults, /cta: "Porozmawiajmy o Twojej nowej torebce"/);
   assert.match(defaults, /formTitle: "Zostaw swoją opinię"/);
   assert.match(defaults, /copyright: "Copyright 2026 a_bags\.handmade All rights reserved"/);
   assert.match(defaults, /statusText: "Full-Stack\/all-in-one Developer: Klaudia Weronika Bartczak"/);

@@ -339,12 +339,14 @@ export default function LegalComplianceEnhancer() {
 
     if (stored === "accepted" || (!stored && cookieAccepted)) {
       setPrivacyChoice("external");
-      document.querySelector<HTMLElement>(".privacy-banner-server")?.remove();
+      const banner = document.querySelector<HTMLElement>(".privacy-banner-server");
+      if (banner) banner.hidden = true;
       return;
     }
     if (stored === "rejected" || (!stored && cookieRejected)) {
       setPrivacyChoice("essential");
-      document.querySelector<HTMLElement>(".privacy-banner-server")?.remove();
+      const banner = document.querySelector<HTMLElement>(".privacy-banner-server");
+      if (banner) banner.hidden = true;
       return;
     }
     setPrivacyChoice("undecided");
@@ -375,7 +377,7 @@ export default function LegalComplianceEnhancer() {
 
         void persistPrivacyChoice(choice)
           .then(() => {
-            serverBanner.remove();
+            serverBanner.hidden = true;
             if (choice === "external") {
               // A fresh HTML response is required so CSP allows the Instagram embed.
               window.location.reload();

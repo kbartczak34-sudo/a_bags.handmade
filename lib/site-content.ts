@@ -330,6 +330,23 @@ export function normalizeSiteContent(value: unknown): SiteContent {
     normalized.footer.statusText = defaultSiteContent.footer.statusText;
   }
 
+  // Upgrade exact previous template values, preserving owner-authored copy.
+  if (normalized.navigation.collection === "Bestsellery") normalized.navigation.collection = defaultSiteContent.navigation.collection;
+  if (normalized.hero.title === "Ręcznie szydełkowane") normalized.hero.title = defaultSiteContent.hero.title;
+  if (normalized.hero.accent === "torebki premium.") normalized.hero.accent = defaultSiteContent.hero.accent;
+  if (normalized.hero.lead === "Tworzone z pasją dla kobiet, które kochają wyjątkowy styl, subtelność i jakość. Każdy model powstaje ręcznie, oczko po oczku.") normalized.hero.lead = defaultSiteContent.hero.lead;
+  if (normalized.hero.primaryCta === "Zobacz bestsellery") normalized.hero.primaryCta = defaultSiteContent.hero.primaryCta;
+  if (normalized.collection.eyebrow === "Bestsellery") normalized.collection.eyebrow = defaultSiteContent.collection.eyebrow;
+  if (normalized.collection.title === "Najczęściej wybierane modele") normalized.collection.title = defaultSiteContent.collection.title;
+  if (normalized.collection.noteText === "Każdy model powstaje ręcznie w ograniczonej liczbie egzemplarzy. Wybierz torebkę, która najlepiej pasuje do Ciebie.") normalized.collection.noteText = defaultSiteContent.collection.noteText;
+  if (normalized.story.eyebrow === "O marce") normalized.story.eyebrow = defaultSiteContent.story.eyebrow;
+  if (normalized.story.title === "Nie z taśmy. Z rąk i serca.") normalized.story.title = defaultSiteContent.story.title;
+  if (normalized.story.cta === "Porozmawiajmy o Twojej nowej torebce →") normalized.story.cta = defaultSiteContent.story.cta;
+  if (normalized.reviews.title === "Wasze słowa będą tu najpiękniejszą ozdobą.") normalized.reviews.title = defaultSiteContent.reviews.title;
+  if (normalized.instagram.feedNote === "Najnowsze publikacje z profilu aktualizują się automatycznie.") normalized.instagram.feedNote = defaultSiteContent.instagram.feedNote;
+  if (normalized.footer.collectionLink === "Bestsellery") normalized.footer.collectionLink = defaultSiteContent.footer.collectionLink;
+  if (normalized.shopping.atelierDescription === "Odkryj możliwości personalizacji i wybierz fason, kolor oraz detale w kreatorze.") normalized.shopping.atelierDescription = defaultSiteContent.shopping.atelierDescription;
+
   return normalized;
 }
 

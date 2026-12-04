@@ -40,6 +40,8 @@ import "./bag-builder-reference-ui.css";
 import "./bag-builder-reference-ui-fixes.css";
 import "./bag-builder-reference-experience.css";
 import "./bag-builder-atelier3d.css";
+import "./storefront-preview.css";
+import "./storefront-preview-bridge.css";
 const display = Cormorant_Garamond({ variable: "--font-display", subsets: ["latin", "latin-ext"], weight: ["400", "500", "600"] });
 const sans = Manrope({ variable: "--font-sans", subsets: ["latin", "latin-ext"] });
 const siteUrl = "https://abagshandmade.pl";

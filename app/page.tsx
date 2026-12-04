@@ -9,6 +9,8 @@ import {
   useState,
 } from "react";
 import Script from "next/script";
+import {Icon} from "./storefront-icons";
+import {EditorialAtelier,EditorialDetails,EditorialHelp,openShopping} from "./storefront-editorial";
 import { getCatalogColor, normalizeCatalogSearch } from "../lib/storefront-catalog";
 import {
   products as initialProducts,
@@ -43,6 +45,7 @@ export default function Home() {
   const [catalogMax, setCatalogMax] = useState("");
   const [catalogSort, setCatalogSort] = useState("default");
   const [comparedIds, setComparedIds] = useState<string[]>([]);
+  const [catalogLimit, setCatalogLimit] = useState(6);
   const shopping = siteContent.shopping ?? defaultSiteContent.shopping;
   const attributes = shopping.attributes;
   const catalogColors = useMemo(() => Array.from(new Set(products.map((p) => getCatalogColor(p, attributes[p.id]?.color)).filter(Boolean))).sort((a, b) => a.localeCompare(b, "pl")), [products, attributes]);
@@ -66,6 +69,7 @@ export default function Home() {
       setCatalogQuery("");
       setCatalogColor("");
       setCatalogMax("");
+      setCatalogLimit(Number.MAX_SAFE_INTEGER);
     };
     window.addEventListener("abags:reveal-product", revealProduct);
     return () => window.removeEventListener("abags:reveal-product", revealProduct);
@@ -355,9 +359,9 @@ export default function Home() {
   };
 
   return (
-    <main style={themeStyle}>
+    <main className="storefront" data-design="preview" style={themeStyle}>
       {siteContent.announcement.visible && (
-        <div className="announcement">
+        <div className="announcement ab-announcement">
           <p>{siteContent.announcement.primary}</p>
           <span aria-hidden="true">·</span>
           <p>{siteContent.announcement.secondary}</p>
@@ -377,9 +381,9 @@ export default function Home() {
         </div>
       )}
 
-      <header className="site-header">
+      <header className="site-header ab-header">
         <a
-          className="wordmark"
+          className="wordmark ab-wordmark"
           href="#top"
           aria-label={`${siteContent.brand.name}.${siteContent.brand.descriptor} — strona główna`}
           onClick={closeMenu}
@@ -388,15 +392,9 @@ export default function Home() {
           <small>{siteContent.brand.descriptor}</small>
         </a>
 
-        <nav className="desktop-navigation" aria-label="Główna nawigacja">
-          <a href="#kolekcja">{siteContent.navigation.collection}</a>
-          {siteContent.story.visible && <a href="#historia">{siteContent.navigation.story}</a>}
-          {siteContent.reviews.visible && <a href="#opinie">{siteContent.navigation.reviews}</a>}
-          <a href="#poradnik">Pomoc w wyborze</a>
-          <a href="#kontakt">{siteContent.navigation.contact}</a>
-        </nav>
+        <nav className="desktop-navigation ab-nav" aria-label="Główna nawigacja"><a href="#kolekcja">{siteContent.navigation.collection}</a>{shopping.visible&&<a href="#atelier">Twoja torebka</a>}{siteContent.story.visible&&<a href="#historia">{siteContent.navigation.story}</a>}{shopping.visible&&<a href="#poradnik">Pomoc w wyborze</a>}</nav>
 
-        <div className="header-actions">
+        <div className="header-actions ab-header-actions"><button type="button" className="ab-icon-button abags-header-wishlist" aria-label="Otwórz ulubione produkty"><Icon name="heart"/><span className="abags-header-wishlist-count ab-counter">0</span></button>
           <button
             className={`menu-button${menuOpen ? " is-open" : ""}`}
             type="button"
@@ -409,7 +407,7 @@ export default function Home() {
             <span aria-hidden="true" />
           </button>
           <button
-            className="cart-button"
+            className="cart-button ab-bag-button"
             type="button"
             aria-label={`Otwórz koszyk. Liczba produktów: ${cartCount}`}
             onClick={() => {
@@ -417,7 +415,7 @@ export default function Home() {
               setCartOpen(true);
             }}
           >
-            {siteContent.navigation.cart} <span>{cartCount}</span>
+            <Icon name="bag"/><span className="ab-bag-label">{siteContent.navigation.cart}</span><span className="ab-bag-count">{cartCount}</span>
           </button>
         </div>
 
@@ -448,25 +446,22 @@ export default function Home() {
         )}
       </header>
 
-      <section className="hero" id="top">
-        <div className="hero-copy">
-          <p className="hero-badge">{siteContent.hero.badge}</p>
+      <section className="hero ab-hero" id="top">
+        <div className="hero-copy ab-hero-copy">
+          <p className="ab-eyebrow"><Icon name="thread" size={24}/>Mała polska pracownia. Wielkie serce.</p>
           <h1>
-            {siteContent.hero.title} <em>{siteContent.hero.accent}</em>
+            {siteContent.hero.title}<br/><em>{siteContent.hero.accent}</em>
           </h1>
-          <p className="hero-lead">
+          <p className="hero-lead ab-hero-lead">
             {siteContent.hero.lead}
           </p>
-          <div className="hero-actions">
-            <a className="primary-button" href="#kolekcja">
-              {siteContent.hero.primaryCta} <span aria-hidden="true">→</span>
+          <div className="hero-actions ab-hero-actions">
+            <a className="primary-button ab-button" href="#kolekcja">
+              {siteContent.hero.primaryCta}
             </a>
-            {siteContent.story.visible && (
-              <a className="text-link" href="#historia">
-                {siteContent.hero.secondaryCta}
-              </a>
-            )}
+            <button type="button" className="ab-text-button" onClick={()=>openShopping("quiz")}><Icon name="sparkles" size={18}/>Pomóż mi wybrać</button>
           </div>
+          <div className="ab-hero-signature"><span className="ab-signature">Z miłości do detali, Agata</span><span>Twórczyni A-Bags Handmade</span></div>
           <div className="hero-notes" aria-label="Najważniejsze informacje">
             <span>{siteContent.hero.noteOne}</span>
             <span>{siteContent.hero.noteTwo}</span>
@@ -474,7 +469,7 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="hero-art">
+        <div className="hero-art ab-hero-art">
           <img
             className="hero-product-photo"
             src={heroImageUrl}
@@ -482,39 +477,28 @@ export default function Home() {
             fetchPriority="high"
             decoding="async"
           />
-          <div className="art-label">
-            <span>{siteContent.hero.imageLabel}</span>
-            <small>{siteContent.hero.imageSublabel}</small>
-          </div>
-          <p className="art-caption">{siteContent.hero.imageCaption}</p>
+          <div className="ab-hero-label"><span>Ręcznie. Oczko po oczku.</span><p>Małe dzieło,<br/><em>które zabierzesz ze sobą.</em></p></div><a className="ab-hero-caption" href="#kolekcja"><span>Odkryj swój ulubiony model</span><Icon name="thread" size={28}/></a>
         </div>
       </section>
 
-      <section className="collection" id="kolekcja">
-        <div className="section-heading">
+      <div className="ab-values"><span><Icon name="thread"/>Ręcznie szydełkowane</span><span><Icon name="heart"/>Tworzone przez Agatę</span><span><Icon name="sparkles"/>Kolor i detale po Twojemu</span><span><Icon name="truck"/>Dostawa w Polsce</span></div>
+      <section className="collection ab-section ab-collection" id="kolekcja">
+        <div className="section-heading ab-section-top">
           <div>
             <p className="eyebrow">{siteContent.collection.eyebrow}</p>
             <h2>{siteContent.collection.title}</h2>
           </div>
-          <div className="draft-note">
-            <span>{siteContent.collection.noteLabel}</span>
-            <p>{siteContent.collection.noteText}</p>
-          </div>
+          <p className="ab-section-intro">{siteContent.collection.noteText}</p>
         </div>
 
         {catalogError && (
           <p className="catalog-error" role="status">{catalogError}</p>
         )}
 
-        <div className="abags-catalog-controls" aria-label="Wyszukiwanie i filtrowanie kolekcji">
-          <label>Szukaj torebki<input type="search" value={catalogQuery} onChange={(e) => setCatalogQuery(e.target.value)} placeholder="Nazwa, fason, splot…" /></label>
-          <label>Kolor<select value={catalogColor} onChange={(e) => setCatalogColor(e.target.value)}><option value="">Wszystkie</option>{catalogColors.map((color) => <option key={color} value={color}>{color}</option>)}</select></label>
-          <label>Cena do (zł)<input type="number" min="0" step="1" value={catalogMax} onChange={(e) => setCatalogMax(e.target.value)} placeholder="Bez limitu" /></label>
-          <label>Sortuj<select value={catalogSort} onChange={(e) => setCatalogSort(e.target.value)}><option value="default">Kolejność kolekcji</option><option value="price-asc">Cena rosnąco</option><option value="price-desc">Cena malejąco</option><option value="name">Nazwa A–Z</option></select></label>
-          <button type="button" onClick={() => { setCatalogQuery(""); setCatalogColor(""); setCatalogMax(""); setCatalogSort("default"); }}>Wyczyść filtry</button>
-        </div>
-        <p className="abags-catalog-count" role="status">Wyświetlono {visibleProducts.length} z {products.length} modeli. {comparedProducts.length > 0 && <a href="#porownanie">Porównanie ({comparedProducts.length})</a>}</p>
-        <div className="product-grid">
+        <div className="abags-catalog-controls ab-catalog-tools" aria-label="Wyszukiwanie i filtrowanie kolekcji"><label className="ab-search"><Icon name="search"/><input type="search" aria-label="Szukaj torebki" value={catalogQuery} onChange={(e)=>setCatalogQuery(e.target.value)} placeholder="Nazwa, kolor, fason…"/></label><label className="ab-select"><span>Budżet</span><select aria-label="Cena do (zł)" value={catalogMax} onChange={e=>setCatalogMax(e.target.value)}><option value="">Wszystkie ceny</option><option value="225">Do 225 zł</option><option value="275">Do 275 zł</option><option value="325">Do 325 zł</option></select><Icon name="chevron" size={16}/></label><label className="ab-select"><span>Sortowanie</span><select aria-label="Sortuj" value={catalogSort} onChange={e=>setCatalogSort(e.target.value)}><option value="default">Domyślnie</option><option value="price-asc">Cena rosnąco</option><option value="price-desc">Cena malejąco</option><option value="name">Nazwa A–Z</option></select><Icon name="chevron" size={16}/></label></div>
+        <div className="ab-filter-row"><div className="ab-color-filters" role="group" aria-label="Kolor"><button type="button" className={!catalogColor?"is-active":""} aria-pressed={!catalogColor} onClick={()=>setCatalogColor("")}>Wszystkie</button>{catalogColors.map(color=><button type="button" key={color} className={catalogColor===color?"is-active":""} aria-pressed={catalogColor===color} onClick={()=>setCatalogColor(color)}>{color}</button>)}</div><button type="button" className="ab-favorites-filter" onClick={()=>openShopping("wishlist")}><Icon name="heart" size={17}/>Moje ulubione</button></div>
+        <div className="ab-results-meta"><p className="abags-catalog-count" role="status">Wyświetlono {Math.min(visibleProducts.length,catalogLimit)} z {visibleProducts.length} modeli. {comparedProducts.length>0&&<a href="#porownanie">Porównanie ({comparedProducts.length})</a>}</p><button type="button" onClick={()=>{setCatalogQuery("");setCatalogColor("");setCatalogMax("");setCatalogSort("default");setCatalogLimit(6);}}>Wyczyść filtry<Icon name="close" size={14}/></button></div>
+        <div className="product-grid ab-product-grid">
           {products.length === 0 && !catalogError && (
             <div className="empty-collection">
               <span aria-hidden="true">◇</span>
@@ -523,10 +507,10 @@ export default function Home() {
             </div>
           )}
           {products.length > 0 && visibleProducts.length === 0 && <p className="empty-collection">Nie znaleziono modeli pasujących do filtrów.</p>}
-          {visibleProducts.map((product) => (
-            <article className="product-card" key={product.id} data-abags-product-id={product.id}>
-              <div className={`product-visual ${product.tone}`}>
-                <span className="product-number">{product.number}</span>
+          {visibleProducts.map((product,index) => index < catalogLimit && (
+            <article className="product-card ab-product-card" key={product.id} data-abags-product-id={product.id}>
+              <div className={`product-visual ab-product-image ${product.tone}`}>
+                <span className="product-number ab-sr-only">{product.number}</span><span className="ab-product-tag">{getCatalogColor(product,attributes[product.id]?.color)||"Handmade"}</span>
                 {product.imageUrl ? (
                   <img
                     className="product-photo"
@@ -542,27 +526,26 @@ export default function Home() {
                   </div>
                 )}
               </div>
-              <div className="product-info">
+              <div className="abags-catalog-card-actions ab-product-meta"><span>{attributes[product.id]?.shape||"Ręcznie szydełkowana"}</span><button type="button" aria-pressed={comparedIds.includes(product.id)} disabled={!comparedIds.includes(product.id) && comparedIds.length >= 3} onClick={()=>setComparedIds(ids=>ids.includes(product.id)?ids.filter(id=>id!==product.id):ids.length<3?[...ids,product.id]:ids)}><Icon name={comparedIds.includes(product.id)?"check":"compare"} size={16}/>{comparedIds.includes(product.id)?"Usuń z porównania":"Porównaj"}</button></div>
+              <div className="product-info ab-product-name">
                 <div>
-                  <h3>{product.name}</h3>
+                  <h3><button type="button" className="ab-product-title" data-preview-trigger="true">{product.name}</button></h3>
                   <p>{product.detail}</p>
                 </div>
                 <strong>{priceFormatter.format(product.price)}</strong>
               </div>
-              <div className="abags-catalog-card-actions">
-                <button type="button" aria-pressed={comparedIds.includes(product.id)} disabled={!comparedIds.includes(product.id) && comparedIds.length >= 3} onClick={() => setComparedIds((ids) => ids.includes(product.id) ? ids.filter((id) => id !== product.id) : ids.length < 3 ? [...ids, product.id] : ids)}>{comparedIds.includes(product.id) ? "Usuń z porównania" : "Porównaj"}</button>
-                {product.imageUrl && <a href={product.imageUrl} target="_blank" rel="noopener noreferrer">Powiększ zdjęcie</a>}
-              </div>
+
               <button
-                className="add-button"
+                className="add-button ab-add-button"
                 type="button"
                 onClick={() => addToCart(product.id)}
               >
-                Dodaj do koszyka <span aria-hidden="true">＋</span>
+                Dodaj do koszyka <Icon name="plus" size={18}/>
               </button>
             </article>
           ))}
         </div>
+        {visibleProducts.length>catalogLimit&&<div className="ab-load-more"><button type="button" className="ab-button ab-button-outline" onClick={()=>setCatalogLimit(visibleProducts.length)}>Pokaż pozostałe modele ({visibleProducts.length-catalogLimit})</button><span>Wybieraj spokojnie. Każdy detal ma znaczenie.</span></div>}
       </section>
 
       {comparedProducts.length > 0 && (
@@ -576,42 +559,33 @@ export default function Home() {
           <button type="button" onClick={() => setComparedIds([])}>Wyczyść porównanie</button>
         </section>
       )}
-      {shopping.visible && (
-        <section className="abags-shopping-guide" id="poradnik" aria-labelledby="abags-guide-heading">
-          <p className="eyebrow">Pracownia · zakupy</p><h2 id="abags-guide-heading">{shopping.atelierTitle}</h2><p>{shopping.atelierDescription}</p>
-          <a className="abags-guide-cta" href="#personalizacja">Przejdź do kreatora 3D →</a>
-          <div className="abags-guide-details">
-            <details><summary>Dostawa</summary><p>{shopping.delivery}</p></details>
-            <details><summary>Pielęgnacja</summary><p>{shopping.care}</p></details>
-            <details><summary>{shopping.faqQuestion}</summary><p>{shopping.faqAnswer}</p></details>
-          </div>
-        </section>
-      )}
+      {shopping.visible && <EditorialAtelier products={products} content={siteContent}/>}
+      <EditorialDetails products={products}/>
 
       {siteContent.story.visible && (
-        <section className="story" id="historia">
-          <div className="story-number">01—</div>
-          <div>
+        <section className="story ab-story" id="historia">
+          <div className="ab-story-mark" aria-hidden="true"><Icon name="thread" size={94}/><span>a_bags.</span><small>handmade by Agata</small></div>
+          <div className="ab-story-content"><div>
             <p className="eyebrow">{siteContent.story.eyebrow}</p>
-            <h2>{siteContent.story.title}</h2>
+            <h2>{siteContent.story.title === "Za każdą torebką stoją czyjeś ręce." ? <>Za każdą torebką<br/><em>stoją czyjeś ręce.</em></> : siteContent.story.title}</h2>
           </div>
           <div className="story-copy">
-            <p>{siteContent.story.description}</p>
-            <a href={contactHref}>{siteContent.story.cta}</a>
-          </div>
+            <p>{siteContent.story.description}</p><p>Torebki tworzy Agata. Jej córka, Klaudia Weronika Bartczak, rozwija stronę i doświadczenie zakupowe A-Bags. Łączy nas uważność na szczegóły i radość z tworzenia.</p>
+            <a className="ab-text-button" href={contactHref}>{siteContent.story.cta}</a>
+          </div></div>
         </section>
       )}
 
       {siteContent.benefits.visible && (
-        <section className="benefits" id="zalety">
+        <section className="benefits ab-section ab-benefits" id="zalety">
           <div className="centered-heading">
             <p className="eyebrow">{siteContent.benefits.eyebrow}</p>
             <h2>{siteContent.benefits.title}</h2>
           </div>
-          <div className="trust-strip" aria-label={`Zalety ${siteContent.brand.name}.${siteContent.brand.descriptor}`}>
+          <div className="trust-strip ab-benefit-grid" aria-label={`Zalety ${siteContent.brand.name}.${siteContent.brand.descriptor}`}>
             {siteContent.benefits.items.map((item, index) => (
               <article key={`${item.title}-${index}`}>
-                <span>{String(index + 1).padStart(2, "0")}</span>
+                <Icon name={["thread","sparkles","gift"][index]||"heart"} size={32}/>
                 <div>
                   <h3>{item.title}</h3>
                   <p>{item.description}</p>
@@ -622,8 +596,9 @@ export default function Home() {
         </section>
       )}
 
+      {shopping.visible && <EditorialHelp content={siteContent}/>}
       {siteContent.reviews.visible && (
-        <section className="testimonials" id="opinie">
+        <section className="testimonials ab-section ab-reviews" id="opinie">
           <div className="centered-heading">
             <p className="eyebrow">{siteContent.reviews.eyebrow}</p>
             <h2>{siteContent.reviews.title}</h2>
@@ -657,7 +632,7 @@ export default function Home() {
             )}
           </div>
 
-          <div className="review-form-shell">
+          <details className="ab-review-disclosure"><summary>Napisz swoją opinię <Icon name="plus" size={18}/></summary><div className="review-form-shell">
             <div className="review-form-copy">
               <p className="eyebrow">{siteContent.reviews.formEyebrow}</p>
               <h3>{siteContent.reviews.formTitle}</h3>
@@ -712,12 +687,12 @@ export default function Home() {
               <span aria-hidden="true">→</span>
             </button>
             </form>
-          </div>
+          </div></details>
         </section>
       )}
 
       {siteContent.instagram.visible && (
-        <section className="instagram" id="instagram">
+        <section className="instagram ab-instagram" id="instagram">
           <div className="instagram-heading">
             <div>
               <p className="eyebrow">{siteContent.instagram.eyebrow}</p>
@@ -730,7 +705,7 @@ export default function Home() {
           <p className="instagram-feed-note">
             {siteContent.instagram.feedNote}
           </p>
-          <div className="instagram-embed-shell" aria-label={`Najnowsze posty z Instagrama ${siteContent.instagram.handle}`}>
+          <details className="ab-ig-details"><summary>Zobacz profil Instagram na stronie</summary><div className="instagram-embed-shell" aria-label={`Najnowsze posty z Instagrama ${siteContent.instagram.handle}`}>
             <blockquote
               className="instagram-media instagram-profile-embed"
               data-instgrm-permalink={siteContent.instagram.profileUrl}
@@ -745,7 +720,7 @@ export default function Home() {
               </a>
             </blockquote>
           </div>
-          <Script
+          </details><Script
             id="instagram-embed-script"
             src="https://www.instagram.com/embed.js"
             strategy="lazyOnload"
@@ -759,9 +734,9 @@ export default function Home() {
         </section>
       )}
 
-      <footer id="kontakt">
-        <div className="footer-brand">
-          <p className="wordmark footer-wordmark">
+      <footer className="ab-footer" id="kontakt">
+        <div className="ab-footer-main"><div className="footer-brand">
+          <p className="wordmark footer-wordmark ab-wordmark">
             <span>{siteContent.brand.name}</span>
             <small>{siteContent.brand.descriptor}</small>
           </p>
@@ -780,12 +755,13 @@ export default function Home() {
             <a href={contactHref}>{siteContent.footer.emailLink}</a>
           </div>
         </div>
-        <div className="footer-bottom">
+        </div><div className="footer-bottom ab-footer-bottom">
           <span>{siteContent.footer.copyright}</span>
           <span>{siteContent.footer.statusText}</span>
         </div>
       </footer>
 
+      <nav className="ab-mobile-dock" aria-label="Skróty mobilne"><a href="#kolekcja"><Icon name="search" size={21}/><span>Kolekcja</span></a><button type="button" onClick={()=>openShopping("quiz")}><Icon name="sparkles" size={21}/><span>Dobierz model</span></button><button type="button" onClick={()=>openShopping("wishlist")}><Icon name="heart" size={21}/><span>Ulubione</span></button><button type="button" onClick={()=>setCartOpen(true)}><Icon name="bag" size={21}/><span>Koszyk ({cartCount})</span></button></nav>
       {cartOpen && (
         <div className="modal-layer">
           <button
