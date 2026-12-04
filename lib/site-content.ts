@@ -342,17 +342,27 @@ function defaultRecord(): StoredSiteContent {
   };
 }
 
-async function readStoredContent(): Promise<StoredSiteContent> {
+export class SiteContentConflictError extends Error {
+  constructor() {
+    super("Treść sklepu zmieniła się od czasu otwarcia panelu. Otwórz aktualne ustawienia i ponownie wprowadź swoje zmiany.");
+    this.name = "SiteContentConflictError";
+  }
+}
+
+async function readStoredSnapshot(): Promise<{ record: StoredSiteContent; raw: string | null }> {
   await ensureSettingsReady();
   const row = await getDb()
     .prepare("SELECT value FROM app_settings WHERE key = ? LIMIT 1")
     .bind(SITE_CONTENT_KEY)
     .first<{ value: string }>();
-  if (!row) return defaultRecord();
+  if (!row) return { record: defaultRecord(), raw: null };
 
   try {
     const parsed = JSON.parse(row.value) as Partial<StoredSiteContent>;
-    return {
+    if (!parsed || typeof parsed.content !== "object" || parsed.content === null || Array.isArray(parsed.content)) {
+      throw new Error("Invalid stored content");
+    }
+    return { raw: row.value, record: {
       content: normalizeSiteContent(parsed.content),
       heroImageKey:
         typeof parsed.heroImageKey === "string" ? parsed.heroImageKey : null,
@@ -362,15 +372,21 @@ async function readStoredContent(): Promise<StoredSiteContent> {
           : null,
       updatedAt:
         typeof parsed.updatedAt === "string" ? parsed.updatedAt : "stored",
-    };
+    } };
   } catch {
-    return defaultRecord();
+    // A corrupted row must not be interpreted as permission to overwrite it.
+    throw new Error("Nie udało się odczytać zapisanej treści sklepu.");
   }
+}
+
+async function readStoredContent(): Promise<StoredSiteContent> {
+  return (await readStoredSnapshot()).record;
 }
 
 function toPayload(record: StoredSiteContent): SiteContentPayload {
   return {
     content: record.content,
+    revision: record.updatedAt,
     heroImageUrl: record.heroImageKey
       ? `/api/site-image?v=${encodeURIComponent(record.updatedAt)}`
       : FALLBACK_HERO_IMAGE,
@@ -395,9 +411,11 @@ export async function saveSiteContent(
     | { key: string; contentType: string }
     | null
     | undefined,
+  expectedRevision: string,
 ) {
-  const current = await readStoredContent();
-  const updatedAt = new Date().toISOString();
+  const { record: current, raw } = await readStoredSnapshot();
+  if (current.updatedAt !== expectedRevision) throw new SiteContentConflictError();
+  const updatedAt = new Date().toISOString() + "-" + crypto.randomUUID();
   const next: StoredSiteContent = {
     content: normalizeSiteContent(value),
     heroImageKey:
@@ -411,13 +429,14 @@ export async function saveSiteContent(
     updatedAt,
   };
 
-  await getDb()
-    .prepare(
-      `INSERT INTO app_settings (key, value) VALUES (?, ?)
-       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-    )
-    .bind(SITE_CONTENT_KEY, JSON.stringify(next))
-    .run();
+  // Compare the exact stored row atomically, not only the revision observed
+  // before the write. A second request cannot win after reading the same row.
+  const written = raw === null
+    ? await getDb().prepare("INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING RETURNING key")
+        .bind(SITE_CONTENT_KEY, JSON.stringify(next)).first<{ key: string }>()
+    : await getDb().prepare("UPDATE app_settings SET value = ? WHERE key = ? AND value = ? RETURNING key")
+        .bind(JSON.stringify(next), SITE_CONTENT_KEY, raw).first<{ key: string }>();
+  if (!written) throw new SiteContentConflictError();
 
   return {
     payload: toPayload(next),
