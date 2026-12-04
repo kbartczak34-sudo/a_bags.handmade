@@ -37,6 +37,29 @@ export default function Home() {
   );
   const [products, setProducts] = useState<CatalogProduct[]>(initialProducts);
   const [catalogError, setCatalogError] = useState("");
+  const [catalogQuery, setCatalogQuery] = useState("");
+  const [catalogColor, setCatalogColor] = useState("");
+  const [catalogMax, setCatalogMax] = useState("");
+  const [catalogSort, setCatalogSort] = useState("default");
+  const [comparedIds, setComparedIds] = useState<string[]>([]);
+  const shopping = siteContent.shopping ?? defaultSiteContent.shopping;
+  const attributes = shopping.attributes;
+  const catalogColors = useMemo(() => Array.from(new Set(products.map((p) => attributes[p.id]?.color || p.detail.split("·")[0]?.trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, "pl")), [products, attributes]);
+  const visibleProducts = useMemo(() => {
+    const query = catalogQuery.trim().toLocaleLowerCase("pl");
+    const result = products.filter((p) => {
+      const a = attributes[p.id];
+      const color = a?.color || p.detail.split("·")[0]?.trim();
+      return (!query || [p.name, p.detail, p.stitchType, a?.color, a?.shape, a?.handles, a?.flap].filter(Boolean).join(" ").toLocaleLowerCase("pl").includes(query))
+        && (!catalogColor || color === catalogColor)
+        && (!catalogMax || p.price <= Number(catalogMax));
+    });
+    if (catalogSort === "price-asc") result.sort((a, b) => a.price - b.price);
+    if (catalogSort === "price-desc") result.sort((a, b) => b.price - a.price);
+    if (catalogSort === "name") result.sort((a, b) => a.name.localeCompare(b.name, "pl"));
+    return result;
+  }, [products, attributes, catalogQuery, catalogColor, catalogMax, catalogSort]);
+  const comparedProducts = products.filter((p) => comparedIds.includes(p.id));
   const [reviews, setReviews] = useState<StorefrontReview[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [reviewPending, setReviewPending] = useState(false);
@@ -396,7 +419,29 @@ export default function Home() {
             <a href="#kolekcja" onClick={closeMenu}>
               {siteContent.navigation.collection}
             </a>
-            {siteContent.story.visible && (
+            {comparedProducts.length > 0 && (
+        <section className="abags-shopping-guide" id="porownanie" aria-labelledby="abags-compare-heading">
+          <h2 id="abags-compare-heading">Porównaj wybrane modele</h2>
+          <p>Możesz porównać maksymalnie trzy torebki. Brak danych oznacza, że pracownia nie podała danej cechy.</p>
+          <div className="abags-compare-grid">{comparedProducts.map((p) => {
+            const a = attributes[p.id];
+            return <article key={p.id}><h3>{p.name}</h3><strong>{priceFormatter.format(p.price)}</strong><dl><dt>Opis</dt><dd>{p.detail || "Nie podano"}</dd><dt>Kolor</dt><dd>{a?.color || "Nie podano"}</dd><dt>Fason</dt><dd>{a?.shape || "Nie podano"}</dd><dt>Splot</dt><dd>{p.stitchType || "Nie podano"}</dd><dt>Uchwyty</dt><dd>{a?.handles || "Nie podano"}</dd><dt>Klapa</dt><dd>{a?.flap || "Nie podano"}</dd></dl><button type="button" onClick={() => setComparedIds((ids) => ids.filter((id) => id !== p.id))}>Usuń</button></article>;
+          })}</div>
+          <button type="button" onClick={() => setComparedIds([])}>Wyczyść porównanie</button>
+        </section>
+      )}
+      {shopping.visible && (
+        <section className="abags-shopping-guide" id="poradnik" aria-labelledby="abags-guide-heading">
+          <p className="eyebrow">Pracownia · zakupy</p><h2 id="abags-guide-heading">{shopping.atelierTitle}</h2><p>{shopping.atelierDescription}</p>
+          <a className="abags-guide-cta" href="#personalizacja">Przejdź do kreatora 3D →</a>
+          <div className="abags-guide-details">
+            <details><summary>Dostawa</summary><p>{shopping.delivery}</p></details>
+            <details><summary>Pielęgnacja</summary><p>{shopping.care}</p></details>
+            <details><summary>{shopping.faqQuestion}</summary><p>{shopping.faqAnswer}</p></details>
+          </div>
+        </section>
+      )}
+      {siteContent.story.visible && (
               <a href="#historia" onClick={closeMenu}>
                 {siteContent.navigation.story}
               </a>
@@ -471,6 +516,14 @@ export default function Home() {
           <p className="catalog-error" role="status">{catalogError}</p>
         )}
 
+        <div className="abags-catalog-controls" aria-label="Wyszukiwanie i filtrowanie kolekcji">
+          <label>Szukaj torebki<input type="search" value={catalogQuery} onChange={(e) => setCatalogQuery(e.target.value)} placeholder="Nazwa, fason, splot…" /></label>
+          <label>Kolor<select value={catalogColor} onChange={(e) => setCatalogColor(e.target.value)}><option value="">Wszystkie</option>{catalogColors.map((color) => <option key={color} value={color}>{color}</option>)}</select></label>
+          <label>Cena do (zł)<input type="number" min="0" step="1" value={catalogMax} onChange={(e) => setCatalogMax(e.target.value)} placeholder="Bez limitu" /></label>
+          <label>Sortuj<select value={catalogSort} onChange={(e) => setCatalogSort(e.target.value)}><option value="default">Kolejność kolekcji</option><option value="price-asc">Cena rosnąco</option><option value="price-desc">Cena malejąco</option><option value="name">Nazwa A–Z</option></select></label>
+          <button type="button" onClick={() => { setCatalogQuery(""); setCatalogColor(""); setCatalogMax(""); setCatalogSort("default"); }}>Wyczyść filtry</button>
+        </div>
+        <p className="abags-catalog-count" role="status">Wyświetlono {visibleProducts.length} z {products.length} modeli. {comparedProducts.length > 0 && <a href="#porownanie">Porównanie ({comparedProducts.length})</a>}</p>
         <div className="product-grid">
           {products.length === 0 && !catalogError && (
             <div className="empty-collection">
@@ -479,7 +532,8 @@ export default function Home() {
               <p>{siteContent.collection.emptyText}</p>
             </div>
           )}
-          {products.map((product) => (
+          {products.length > 0 && visibleProducts.length === 0 && <p className="empty-collection">Nie znaleziono modeli pasujących do filtrów.</p>}
+          {visibleProducts.map((product) => (
             <article className="product-card" key={product.id}>
               <div className={`product-visual ${product.tone}`}>
                 <span className="product-number">{product.number}</span>
@@ -504,6 +558,10 @@ export default function Home() {
                   <p>{product.detail}</p>
                 </div>
                 <strong>{priceFormatter.format(product.price)}</strong>
+              </div>
+              <div className="abags-catalog-card-actions">
+                <button type="button" aria-pressed={comparedIds.includes(product.id)} disabled={!comparedIds.includes(product.id) && comparedIds.length >= 3} onClick={() => setComparedIds((ids) => ids.includes(product.id) ? ids.filter((id) => id !== product.id) : ids.length < 3 ? [...ids, product.id] : ids)}>{comparedIds.includes(product.id) ? "Usuń z porównania" : "Porównaj"}</button>
+                {product.imageUrl && <a href={product.imageUrl} target="_blank" rel="noopener noreferrer">Powiększ zdjęcie</a>}
               </div>
               <button
                 className="add-button"

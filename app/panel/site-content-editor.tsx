@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   defaultSiteContent,
   type SiteContent,
+  emptyCatalogAttributes,
   type SiteContentPayload,
 } from "../../lib/site-content-shared";
 
@@ -172,6 +173,20 @@ async function readPayload(response: Response): Promise<AdminSitePayload> {
 
 export default function SiteContentEditor() {
   const [content, setContent] = useState<SiteContent>(defaultSiteContent);
+  const [catalogItems, setCatalogItems] = useState<{ id: string; name: string }[]>([]);
+  const [catalogItemsError, setCatalogItemsError] = useState("");
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/admin/products", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Nie udało się wczytać produktów.");
+        const data = await response.json() as { products?: { id: string; name: string }[] };
+        if (!Array.isArray(data.products)) throw new Error("Nieprawidłowa lista produktów.");
+        setCatalogItems(data.products);
+      })
+      .catch(() => { if (!controller.signal.aborted) setCatalogItemsError("Nie udało się wczytać produktów do edycji cech."); });
+    return () => controller.abort();
+  }, []);
   const [savedContent, setSavedContent] = useState<SiteContent>(defaultSiteContent);
   const [heroImageUrl, setHeroImageUrl] = useState("/images/limitowana-kolekcja.jpg");
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -437,6 +452,29 @@ export default function SiteContentEditor() {
               <EditorField label="Opis kolekcji" value={content.collection.noteText} onChange={(value) => updateSection("collection", "noteText", value)} maxLength={360} rows={4} />
               <EditorField label="Tytuł przy braku produktów" value={content.collection.emptyTitle} onChange={(value) => updateSection("collection", "emptyTitle", value)} maxLength={120} />
               <EditorField label="Opis przy braku produktów" value={content.collection.emptyText} onChange={(value) => updateSection("collection", "emptyText", value)} maxLength={260} rows={3} />
+            </div>
+          </details>
+
+          <details className="site-editor-group">
+            <summary><span>03+</span><div><strong>Atelier, FAQ i cechy katalogu</strong><small>Treści oraz dane używane w filtrach i porównaniu</small></div></summary>
+            <div className="site-editor-group-body">
+              <VisibilitySwitch checked={content.shopping.visible} onChange={(value) => updateSection("shopping", "visible", value)} title="Pokaż poradnik zakupowy" description="Atelier, dostawa, pielęgnacja i FAQ na stronie sklepu." />
+              <div className="site-editor-grid two-columns">
+                <EditorField label="Tytuł Atelier" value={content.shopping.atelierTitle} onChange={(value) => updateSection("shopping", "atelierTitle", value)} maxLength={140} />
+                <EditorField label="Opis Atelier" value={content.shopping.atelierDescription} onChange={(value) => updateSection("shopping", "atelierDescription", value)} maxLength={600} rows={4} />
+                <EditorField label="Informacje o dostawie" value={content.shopping.delivery} onChange={(value) => updateSection("shopping", "delivery", value)} maxLength={800} rows={4} />
+                <EditorField label="Informacje o pielęgnacji" value={content.shopping.care} onChange={(value) => updateSection("shopping", "care", value)} maxLength={800} rows={4} />
+                <EditorField label="Pytanie FAQ" value={content.shopping.faqQuestion} onChange={(value) => updateSection("shopping", "faqQuestion", value)} maxLength={160} />
+                <EditorField label="Odpowiedź FAQ" value={content.shopping.faqAnswer} onChange={(value) => updateSection("shopping", "faqAnswer", value)} maxLength={800} rows={4} />
+              </div>
+              <h3>Cechy produktów</h3><p>Wpisz wyłącznie cechy rzeczywistych torebek. Puste pola pozostaną oznaczone jako niepodane. Zapisz zmiany razem z treścią strony.</p>
+              {catalogItemsError && <p role="alert">{catalogItemsError}</p>}
+              {catalogItems.map((product) => <details key={product.id}><summary>{product.name}</summary><div className="site-editor-grid two-columns">
+                {([["color", "Kolor", 70], ["shape", "Fason", 90], ["handles", "Uchwyty", 90], ["flap", "Klapa", 90]] as const).map(([field, label, maxLength]) => <EditorField key={field} label={label} value={content.shopping.attributes[product.id]?.[field] ?? ""} maxLength={maxLength} onChange={(value) => {
+                  setContent((current) => ({ ...current, shopping: { ...current.shopping, attributes: { ...current.shopping.attributes, [product.id]: { ...(current.shopping.attributes[product.id] ?? emptyCatalogAttributes), [field]: value } } } }));
+                  setMessage("");
+                }} />)}
+              </div></details>)}
             </div>
           </details>
 

@@ -2,6 +2,7 @@ import { getRuntimeBindings } from "./runtime-env";
 import {
   defaultSiteContent,
   type BenefitItem,
+  type CatalogAttributes,
   type SiteContent,
   type SiteContentPayload,
 } from "./site-content-shared";
@@ -124,7 +125,32 @@ export function normalizeSiteContent(value: unknown): SiteContent {
   const defaultBenefits = defaultSiteContent.benefits.items;
   const sourceBenefits = Array.isArray(benefits.items) ? benefits.items : [];
 
+  const shopping = source.shopping ?? defaultSiteContent.shopping;
+  const attributes: Record<string, CatalogAttributes> = {};
+  if (shopping.attributes && typeof shopping.attributes === "object" && !Array.isArray(shopping.attributes)) {
+    for (const [id, value] of Object.entries(shopping.attributes).slice(0, 150)) {
+      if (!/^[a-zA-Z0-9-]{1,80}$/.test(id) || !value || typeof value !== "object") continue;
+      const item = {
+        color: readText(value.color, "", 70),
+        shape: readText(value.shape, "", 90),
+        handles: readText(value.handles, "", 90),
+        flap: readText(value.flap, "", 90),
+      };
+      if (Object.values(item).some(Boolean)) attributes[id] = item;
+    }
+  }
+
   const normalized: SiteContent = {
+    shopping: {
+      visible: readBoolean(shopping.visible, defaultSiteContent.shopping.visible),
+      atelierTitle: readText(shopping.atelierTitle, defaultSiteContent.shopping.atelierTitle, 140),
+      atelierDescription: readText(shopping.atelierDescription, defaultSiteContent.shopping.atelierDescription, 600),
+      delivery: readText(shopping.delivery, defaultSiteContent.shopping.delivery, 800),
+      care: readText(shopping.care, defaultSiteContent.shopping.care, 800),
+      faqQuestion: readText(shopping.faqQuestion, defaultSiteContent.shopping.faqQuestion, 160),
+      faqAnswer: readText(shopping.faqAnswer, defaultSiteContent.shopping.faqAnswer, 800),
+      attributes,
+    },
     announcement: {
       visible: readBoolean(announcement.visible, defaultSiteContent.announcement.visible),
       primary: readText(announcement.primary, defaultSiteContent.announcement.primary, 140),

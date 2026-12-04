@@ -3,7 +3,20 @@ export type BenefitItem = {
   description: string;
 };
 
+export type CatalogAttributes = { color: string; shape: string; handles: string; flap: string };
+export const emptyCatalogAttributes: CatalogAttributes = { color: "", shape: "", handles: "", flap: "" };
+
 export type SiteContent = {
+  shopping: {
+    visible: boolean;
+    atelierTitle: string;
+    atelierDescription: string;
+    delivery: string;
+    care: string;
+    faqQuestion: string;
+    faqAnswer: string;
+    attributes: Record<string, CatalogAttributes>;
+  };
   announcement: { visible: boolean; primary: string; secondary: string };
   brand: { name: string; descriptor: string };
   navigation: { collection: string; story: string; reviews: string; contact: string; cart: string };
@@ -21,6 +34,16 @@ export type SiteContent = {
 export type SiteContentPayload = { content: SiteContent; heroImageUrl: string };
 
 export const defaultSiteContent: SiteContent = {
+  shopping: {
+    visible: true,
+    atelierTitle: "A-Bags Atelier — torebka po Twojemu",
+    atelierDescription: "Odkryj możliwości personalizacji i wybierz fason, kolor oraz detale w kreatorze.",
+    delivery: "Koszt i dostępne opcje dostawy sprawdzisz przed złożeniem zamówienia. W przypadku pytań skontaktuj się z pracownią.",
+    care: "W pierwszej kolejności stosuj instrukcję pielęgnacji przypisaną do konkretnego produktu. W razie wątpliwości zapytaj pracownię.",
+    faqQuestion: "Czy mogę zamówić torebkę w innej wersji kolorystycznej?",
+    faqAnswer: "Skorzystaj z kreatora lub skontaktuj się z pracownią, aby uzgodnić dostępne możliwości.",
+    attributes: {},
+  },
   announcement: {
     visible: false,
     primary: "Ręcznie tworzone w Polsce",
