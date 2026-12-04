@@ -3,6 +3,7 @@ import {
   getSiteContentBucket,
   getSiteContentPayload,
   saveSiteContent,
+  SiteContentConflictError,
 } from "../../../../lib/site-content";
 
 export const dynamic = "force-dynamic";
@@ -82,6 +83,10 @@ export async function POST(request: Request) {
     return json({ error: "Nieprawidłowy formularz ustawień." }, 400);
   }
 
+  const revision = String(formData.get("revision") ?? "");
+  if (!revision || revision.length > 128) {
+    return json({ error: "Odśwież panel, aby pobrać aktualną wersję treści." }, 409);
+  }
   const rawContent = String(formData.get("content") ?? "");
   if (!rawContent || new TextEncoder().encode(rawContent).length > MAX_CONTENT_BYTES) {
     return json({ error: "Treść formularza jest zbyt duża lub niepełna." }, 400);
@@ -103,7 +108,7 @@ export async function POST(request: Request) {
     if (imageFile) newImage = await storeHeroImage(imageFile);
     else if (removeHeroImage) newImage = null;
 
-    const saved = await saveSiteContent(content, newImage);
+    const saved = await saveSiteContent(content, newImage, revision);
     if (saved.oldHeroImageKey && newImage !== undefined && saved.oldHeroImageKey !== newImage?.key) {
       try {
         await getSiteContentBucket().delete(saved.oldHeroImageKey);
@@ -116,6 +121,7 @@ export async function POST(request: Request) {
     if (newImage?.key) {
       try { await getSiteContentBucket().delete(newImage.key); } catch { /* best effort */ }
     }
+    if (error instanceof SiteContentConflictError) return json({ error: error.message }, 409);
     const validationError = error instanceof Error &&
       (error.message.startsWith("Zdjęcie") || error.message.startsWith("Format") || error.message.startsWith("Wybrane"));
     console.error("Admin site content save failed", { message: error instanceof Error ? error.message : "Unknown error" });

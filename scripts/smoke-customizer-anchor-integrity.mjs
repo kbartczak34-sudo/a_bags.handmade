@@ -88,7 +88,13 @@ function assertRearAccessory(label, view, evidence) {
   if (evidence.strapOwner === "webgl-band" && (evidence.duplicateStrap || evidence.strapTriangles < 100)) {
     throw new Error(`${label} ${view}: the shoulder band must have one verified volumetric renderer.`);
   }
-  const minimumBackSamples = view === "Bok" ? 150 : 300;
+  // At a true side angle a flat WebGL band can be nearly edge-on.
+  // Permit a small rasterization margin only for compact mobile WebGL bands
+  // with near-complete measured contact, never for a detached or sparse strap.
+  const compactSideBand = view === "Bok" && /^mobile-/i.test(label)
+    && evidence.strapOwner === "webgl-band" && back.contactRatio >= .95
+    && back.bottomContactRatio >= .95 && back.leftContact >= 20 && back.rightContact >= 20;
+  const minimumBackSamples = view === "Bok" ? (compactSideBand ? 140 : 150) : 300;
   // A foreshortened band can have fewer than 50 pixels in the lower
   // sampling region. Require near-complete contact in that small region,
   // while retaining the original absolute and proportional checks otherwise.

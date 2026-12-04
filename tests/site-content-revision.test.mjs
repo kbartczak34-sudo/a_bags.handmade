@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const lib = readFileSync("lib/site-content.ts", "utf8");
+const api = readFileSync("app/api/admin/site-content/route.ts", "utf8");
+test("settings writes compare the current revision and exact stored row atomically", () => {
+  assert.match(lib, /current.updatedAt !== expectedRevision/);
+  assert.match(lib, /UPDATE app_settings SET value = \? WHERE key = \? AND value = \? RETURNING key/);
+  assert.match(lib, /ON CONFLICT\(key\) DO NOTHING RETURNING key/);
+  assert.match(lib, /if \(!written\) throw new SiteContentConflictError/);
+  assert.match(api, /error instanceof SiteContentConflictError.*409/);
+});
+test("both owner editors include the loaded revision and adopt the published revision", () => {
+  for (const name of ["site-content-editor", "contact-social-manager"]) {
+    const editor = readFileSync("app/panel/" + name + ".tsx", "utf8");
+    assert.match(editor, /formData.set\("revision", revision\)/);
+    assert.match(editor, /setRevision\(/);
+  }
+});
+
+import ts from "typescript";
+import { DatabaseSync } from "node:sqlite";
+
+function loadModule(source, dependencies) {
+  const result = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } });
+  const exports = {};
+  new Function("exports", "require", result.outputText)(exports, (id) => {
+    if (!(id in dependencies)) throw new Error("Unexpected import: " + id);
+    return dependencies[id];
+  });
+  return exports;
+}
+
+function fixture() {
+  const db = new DatabaseSync(":memory:");
+  const binding = {
+    prepare(sql) {
+      const statement = db.prepare(sql);
+      let args = [];
+      return {
+        bind(...values) { args = values; return this; },
+        async first() { return statement.get(...args) ?? null; },
+        async run() { return statement.run(...args); }
+      };
+    }
+  };
+  const shared = loadModule(readFileSync("lib/site-content-shared.ts", "utf8"), {});
+  const store = loadModule(lib, {
+    "./site-content-shared": shared,
+    "./runtime-env": { getRuntimeBindings: () => ({ DB: binding }) }
+  });
+  return { db, store };
+}
+
+test("actual SQLite compare-and-swap allows exactly one of two simultaneous first saves", async () => {
+  const { db, store } = fixture();
+  try {
+    const initial = await store.getSiteContentPayload();
+    const results = await Promise.allSettled([
+      store.saveSiteContent(initial.content, undefined, initial.revision),
+      store.saveSiteContent(initial.content, undefined, initial.revision)
+    ]);
+    assert.equal(results.filter(r => r.status === "fulfilled").length, 1);
+    assert.equal(results.filter(r => r.status === "rejected" && r.reason.name === "SiteContentConflictError").length, 1);
+    const latest = await store.getSiteContentPayload();
+    assert.notEqual(latest.revision, initial.revision);
+  } finally { db.close(); }
+});
+
+test("stale editor cannot overwrite a newer owner's content or image", async () => {
+  const { db, store } = fixture();
+  try {
+    const initial = await store.getSiteContentPayload();
+    const saved = await store.saveSiteContent(initial.content, { key: "test/hero.jpg", contentType: "image/jpeg" }, initial.revision);
+    const newer = { ...saved.payload.content, shopping: { ...saved.payload.content.shopping, faqAnswer: "Aktualna odpowiedź właścicielki." } };
+    const published = await store.saveSiteContent(newer, undefined, saved.payload.revision);
+    await assert.rejects(store.saveSiteContent(initial.content, null, saved.payload.revision), { name: "SiteContentConflictError" });
+    assert.equal((await store.getSiteContentPayload()).content.shopping.faqAnswer, newer.shopping.faqAnswer);
+    assert.equal((await store.getSiteImageRecord()).key, "test/hero.jpg");
+    assert.notEqual(published.payload.revision, saved.payload.revision);
+  } finally { db.close(); }
+});
+
+test("corrupted stored data is not silently replaced by defaults", async () => {
+  const { db, store } = fixture();
+  try {
+    const initial = await store.getSiteContentPayload();
+    await store.saveSiteContent(initial.content, undefined, initial.revision);
+    db.prepare("UPDATE app_settings SET value = ? WHERE key = ?").run("{broken", "site_content_v1");
+    await assert.rejects(store.getSiteContentPayload());
+    await assert.rejects(store.saveSiteContent(initial.content, undefined, "default"));
+    assert.equal(db.prepare("SELECT value FROM app_settings WHERE key = ?").get("site_content_v1").value, "{broken");
+  } finally { db.close(); }
+});

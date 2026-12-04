@@ -31,7 +31,7 @@ export type SiteContent = {
   theme: { ink: string; paper: string; cream: string; accent: string; accentDark: string; accentLight: string };
 };
 
-export type SiteContentPayload = { content: SiteContent; heroImageUrl: string };
+export type SiteContentPayload = { content: SiteContent; heroImageUrl: string; revision?: string };
 
 export const defaultSiteContent: SiteContent = {
   shopping: {

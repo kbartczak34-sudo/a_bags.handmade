@@ -27,6 +27,7 @@ export default function ContactSocialManager() {
   const [saved, setSaved] = useState<SiteContent>(defaultSiteContent);
   const [loading, setLoading] = useState(true);
   const [loaded, setLoaded] = useState(false);
+  const [revision, setRevision] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -36,14 +37,15 @@ export default function ContactSocialManager() {
     fetch("/api/admin/site-content", { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         const payload = await readPayload(response);
-        if (!response.ok || !payload.content) {
+        if (!response.ok || !payload.content || !payload.revision) {
           throw new Error(payload.error ?? "Nie udało się wczytać danych kontaktowych.");
         }
-        return payload.content;
+        return { content: payload.content, revision: payload.revision };
       })
       .then((next) => {
-        setContent(next);
-        setSaved(next);
+        setContent(next.content);
+        setSaved(next.content);
+        setRevision(next.revision);
         setLoaded(true);
       })
       .catch((reason) => {
@@ -90,17 +92,19 @@ export default function ContactSocialManager() {
     try {
       const formData = new FormData();
       formData.set("content", JSON.stringify(content));
+      formData.set("revision", revision);
       formData.set("removeHeroImage", "false");
       const response = await fetch("/api/admin/site-content", {
         method: "POST",
         body: formData,
       });
       const payload = await readPayload(response);
-      if (!response.ok || !payload.content) {
+      if (!response.ok || !payload.content || !payload.revision) {
         throw new Error(payload.error ?? "Nie udało się zapisać kontaktu.");
       }
       setContent(payload.content);
       setSaved(payload.content);
+      setRevision(payload.revision);
       setMessage("Kontakt i social media zostały opublikowane w całym sklepie.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Nie udało się zapisać kontaktu.");

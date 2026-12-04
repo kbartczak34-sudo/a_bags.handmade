@@ -193,6 +193,7 @@ export default function SiteContentEditor() {
   const [removeHeroImage, setRemoveHeroImage] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loaded, setLoaded] = useState(false);
+  const [revision, setRevision] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveStage, setSaveStage] = useState("");
   const [message, setMessage] = useState("");
@@ -216,7 +217,7 @@ export default function SiteContentEditor() {
     fetch("/api/admin/site-content", { cache: "no-store" })
       .then(async (response) => {
         const data = await readPayload(response);
-        if (!response.ok || !data.content) {
+        if (!response.ok || !data.content || !data.revision) {
           throw new Error(data.error ?? "Nie udało się otworzyć treści strony.");
         }
         return data as SiteContentPayload;
@@ -226,6 +227,7 @@ export default function SiteContentEditor() {
         setContent(data.content);
         setSavedContent(data.content);
         setLoaded(true);
+        setRevision(data.revision ?? "");
         setHeroImageUrl(data.heroImageUrl);
       })
       .catch((reason) => {
@@ -303,6 +305,7 @@ export default function SiteContentEditor() {
       uploadImage = imageFile ? await prepareImageForUpload(imageFile) : null;
       const formData = new FormData();
       formData.set("content", JSON.stringify(content));
+      formData.set("revision", revision);
       formData.set("removeHeroImage", String(removeHeroImage));
       if (uploadImage) formData.set("heroImage", uploadImage);
 
@@ -312,12 +315,13 @@ export default function SiteContentEditor() {
         body: formData,
       });
       const data = await readPayload(response);
-      if (!response.ok || !data.content || !data.heroImageUrl) {
+      if (!response.ok || !data.content || !data.heroImageUrl || !data.revision) {
         throw new Error(data.error ?? "Nie udało się zapisać strony.");
       }
 
       setContent(data.content);
       setSavedContent(data.content);
+      setRevision(data.revision);
       setHeroImageUrl(data.heroImageUrl);
       setRemoveHeroImage(false);
       clearImageFile();
