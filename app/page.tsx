@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import Script from "next/script";
+import { getCatalogColor, normalizeCatalogSearch } from "../lib/storefront-catalog";
 import {
   products as initialProducts,
   type CatalogProduct,
@@ -44,13 +45,13 @@ export default function Home() {
   const [comparedIds, setComparedIds] = useState<string[]>([]);
   const shopping = siteContent.shopping ?? defaultSiteContent.shopping;
   const attributes = shopping.attributes;
-  const catalogColors = useMemo(() => Array.from(new Set(products.map((p) => attributes[p.id]?.color || p.detail.split("·")[0]?.trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, "pl")), [products, attributes]);
+  const catalogColors = useMemo(() => Array.from(new Set(products.map((p) => getCatalogColor(p, attributes[p.id]?.color)).filter(Boolean))).sort((a, b) => a.localeCompare(b, "pl")), [products, attributes]);
   const visibleProducts = useMemo(() => {
-    const query = catalogQuery.trim().toLocaleLowerCase("pl");
+    const query = normalizeCatalogSearch(catalogQuery);
     const result = products.filter((p) => {
       const a = attributes[p.id];
-      const color = a?.color || p.detail.split("·")[0]?.trim();
-      return (!query || [p.name, p.detail, p.stitchType, a?.color, a?.shape, a?.handles, a?.flap].filter(Boolean).join(" ").toLocaleLowerCase("pl").includes(query))
+      const color = getCatalogColor(p, a?.color);
+      return (!query || normalizeCatalogSearch([p.name, p.detail, p.stitchType, color, a?.shape, a?.handles, a?.flap].filter(Boolean).join(" ")).includes(query))
         && (!catalogColor || color === catalogColor)
         && (!catalogMax || p.price <= Number(catalogMax));
     });
@@ -391,6 +392,7 @@ export default function Home() {
           <a href="#kolekcja">{siteContent.navigation.collection}</a>
           {siteContent.story.visible && <a href="#historia">{siteContent.navigation.story}</a>}
           {siteContent.reviews.visible && <a href="#opinie">{siteContent.navigation.reviews}</a>}
+          <a href="#poradnik">Pomoc w wyborze</a>
           <a href="#kontakt">{siteContent.navigation.contact}</a>
         </nav>
 
@@ -428,28 +430,6 @@ export default function Home() {
             <a href="#kolekcja" onClick={closeMenu}>
               {siteContent.navigation.collection}
             </a>
-            {comparedProducts.length > 0 && (
-        <section className="abags-shopping-guide" id="porownanie" aria-labelledby="abags-compare-heading">
-          <h2 id="abags-compare-heading">Porównaj wybrane modele</h2>
-          <p>Możesz porównać maksymalnie trzy torebki. Brak danych oznacza, że pracownia nie podała danej cechy.</p>
-          <div className="abags-compare-grid">{comparedProducts.map((p) => {
-            const a = attributes[p.id];
-            return <article key={p.id}><h3>{p.name}</h3><strong>{priceFormatter.format(p.price)}</strong><dl><dt>Opis</dt><dd>{p.detail || "Nie podano"}</dd><dt>Kolor</dt><dd>{a?.color || "Nie podano"}</dd><dt>Fason</dt><dd>{a?.shape || "Nie podano"}</dd><dt>Splot</dt><dd>{p.stitchType || "Nie podano"}</dd><dt>Uchwyty</dt><dd>{a?.handles || "Nie podano"}</dd><dt>Klapa</dt><dd>{a?.flap || "Nie podano"}</dd></dl><button type="button" onClick={() => setComparedIds((ids) => ids.filter((id) => id !== p.id))}>Usuń</button></article>;
-          })}</div>
-          <button type="button" onClick={() => setComparedIds([])}>Wyczyść porównanie</button>
-        </section>
-      )}
-      {shopping.visible && (
-        <section className="abags-shopping-guide" id="poradnik" aria-labelledby="abags-guide-heading">
-          <p className="eyebrow">Pracownia · zakupy</p><h2 id="abags-guide-heading">{shopping.atelierTitle}</h2><p>{shopping.atelierDescription}</p>
-          <a className="abags-guide-cta" href="#personalizacja">Przejdź do kreatora 3D →</a>
-          <div className="abags-guide-details">
-            <details><summary>Dostawa</summary><p>{shopping.delivery}</p></details>
-            <details><summary>Pielęgnacja</summary><p>{shopping.care}</p></details>
-            <details><summary>{shopping.faqQuestion}</summary><p>{shopping.faqAnswer}</p></details>
-          </div>
-        </section>
-      )}
       {siteContent.story.visible && (
               <a href="#historia" onClick={closeMenu}>
                 {siteContent.navigation.story}
@@ -460,6 +440,7 @@ export default function Home() {
                 {siteContent.navigation.reviews}
               </a>
             )}
+            <a href="#poradnik" onClick={closeMenu}>Pomoc w wyborze</a>
             <a href="#kontakt" onClick={closeMenu}>
               {siteContent.navigation.contact}
             </a>
@@ -583,6 +564,29 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      {comparedProducts.length > 0 && (
+        <section className="abags-shopping-guide" id="porownanie" aria-labelledby="abags-compare-heading">
+          <h2 id="abags-compare-heading">Porównaj wybrane modele</h2>
+          <p>Możesz porównać maksymalnie trzy torebki. Brak danych oznacza, że pracownia nie podała danej cechy.</p>
+          <div className="abags-compare-grid">{comparedProducts.map((p) => {
+            const a = attributes[p.id];
+            return <article key={p.id}><h3>{p.name}</h3><strong>{priceFormatter.format(p.price)}</strong><dl><dt>Opis</dt><dd>{p.detail || "Nie podano"}</dd><dt>Kolor</dt><dd>{getCatalogColor(p, a?.color) || "Nie podano"}</dd><dt>Fason</dt><dd>{a?.shape || "Nie podano"}</dd><dt>Splot</dt><dd>{p.stitchType || "Nie podano"}</dd><dt>Uchwyty</dt><dd>{a?.handles || "Nie podano"}</dd><dt>Klapa</dt><dd>{a?.flap || "Nie podano"}</dd></dl><button type="button" onClick={() => setComparedIds((ids) => ids.filter((id) => id !== p.id))}>Usuń</button></article>;
+          })}</div>
+          <button type="button" onClick={() => setComparedIds([])}>Wyczyść porównanie</button>
+        </section>
+      )}
+      {shopping.visible && (
+        <section className="abags-shopping-guide" id="poradnik" aria-labelledby="abags-guide-heading">
+          <p className="eyebrow">Pracownia · zakupy</p><h2 id="abags-guide-heading">{shopping.atelierTitle}</h2><p>{shopping.atelierDescription}</p>
+          <a className="abags-guide-cta" href="#personalizacja">Przejdź do kreatora 3D →</a>
+          <div className="abags-guide-details">
+            <details><summary>Dostawa</summary><p>{shopping.delivery}</p></details>
+            <details><summary>Pielęgnacja</summary><p>{shopping.care}</p></details>
+            <details><summary>{shopping.faqQuestion}</summary><p>{shopping.faqAnswer}</p></details>
+          </div>
+        </section>
+      )}
 
       {siteContent.story.visible && (
         <section className="story" id="historia">
