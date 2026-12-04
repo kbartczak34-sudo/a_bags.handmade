@@ -85,4 +85,8 @@ test("preview copy upgrades the previous template and retains owner edits and vi
   assert.equal(edited.shopping.care,old.shopping.care);
   assert.equal(edited.shopping.visible,false);
   assert.equal(edited.announcement.visible,false);
+  old.theme.ink = "#ffffff";
+  assert.equal(normalizeSiteContent(old).theme.ink,shared.defaultSiteContent.theme.ink);
+  old.theme.ink = "#223344";
+  assert.equal(normalizeSiteContent(old).theme.ink,"#223344");
 });

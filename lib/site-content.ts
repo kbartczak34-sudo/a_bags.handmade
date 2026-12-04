@@ -68,6 +68,18 @@ function readColor(value: unknown, fallback: string) {
     : fallback;
 }
 
+function readInk(value: unknown) {
+  const color = readColor(value, defaultSiteContent.theme.ink);
+  const channels = [1, 3, 5].map(start => {
+    const channel = parseInt(color.slice(start, start + 2), 16) / 255;
+    return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+  });
+  const luminance = .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2];
+  // The storefront has light cards and uses this ink behind white story copy.
+  // A light foreground would make both surfaces unreadable after hydration.
+  return 1.05 / (luminance + .05) >= 4.5 ? color : defaultSiteContent.theme.ink;
+}
+
 function readEmail(value: unknown, fallback: string) {
   if (typeof value !== "string") return fallback;
   const email = value.trim().toLowerCase();
@@ -253,7 +265,7 @@ export function normalizeSiteContent(value: unknown): SiteContent {
       statusText: readText(footer.statusText, defaultSiteContent.footer.statusText, 160),
     },
     theme: {
-      ink: readColor(theme.ink, defaultSiteContent.theme.ink),
+      ink: readInk(theme.ink),
       paper: readColor(theme.paper, defaultSiteContent.theme.paper),
       cream: readColor(theme.cream, defaultSiteContent.theme.cream),
       accent: readColor(theme.accent, defaultSiteContent.theme.accent),
