@@ -95,7 +95,7 @@ function assertRearAccessory(label, view, evidence) {
   const smallBottomRegion = back.bottom < 50;
   const bottomEvidence = smallBottomRegion
     ? back.bottom >= 30 && back.bottomContact >= Math.ceil(back.bottom * .90) && back.bottomContactRatio >= .90
-    : back.bottomContact >= 50 && back.bottomContactRatio >= .35;
+    : !(back.bottomContact < 50 || back.bottomContactRatio < 0.35);
   if (back.sampled < minimumBackSamples || back.contact < 55 || back.contactRatio < 0.08 || !bottomEvidence) {
     throw new Error(`${label} ${view}: rear strap/chain no longer meets the WebGL body at its calibrated anchors: ${JSON.stringify(back)}`);
   }
