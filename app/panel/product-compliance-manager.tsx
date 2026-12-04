@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { productComplianceComplete as isComplete } from "../../lib/product-compliance";
 
 type AdminProduct = {
   id: string;
@@ -41,16 +42,7 @@ function draftFromProduct(product: AdminProduct): Draft {
   };
 }
 
-function isComplete(product: AdminProduct) {
-  return Boolean(
-    product.productIdentifier.trim() &&
-      product.materials.trim() &&
-      product.careInstructions.trim() &&
-      product.safetyInfo.trim(),
-  );
-}
-
-export default function ProductComplianceManager() {
+export default function ProductComplianceManager({ initialProductId }: { initialProductId: string }) {
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [draft, setDraft] = useState<Draft>(emptyDraft);
@@ -58,6 +50,7 @@ export default function ProductComplianceManager() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   const selected = useMemo(
     () => products.find((product) => product.id === selectedId) ?? null,
@@ -76,7 +69,7 @@ export default function ProductComplianceManager() {
       .then((items) => {
         if (!active) return;
         setProducts(items);
-        const first = items[0];
+        const first = items.find((product) => product.id === initialProductId) ?? items[0];
         if (first) {
           setSelectedId(first.id);
           setDraft(draftFromProduct(first));
@@ -91,7 +84,11 @@ export default function ProductComplianceManager() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialProductId]);
+
+  useEffect(() => {
+    if (initialProductId && !loading) headingRef.current?.focus();
+  }, [initialProductId, loading]);
 
   const selectProduct = (product: AdminProduct) => {
     setSelectedId(product.id);
@@ -131,7 +128,7 @@ export default function ProductComplianceManager() {
       <div className="admin-reviews-heading">
         <div>
           <p className="eyebrow">GPSR · dane produktu</p>
-          <h2 id="product-compliance-title">Identyfikacja i bezpieczeństwo produktów</h2>
+          <h2 ref={headingRef} id="product-compliance-title" tabIndex={-1}>Identyfikacja i bezpieczeństwo produktów</h2>
           <p>
             Uzupełnij rzeczywiste dane konkretnego modelu. Pola nie są automatycznie
             wypełniane, ponieważ muszą odpowiadać faktycznym materiałom i dokumentacji.

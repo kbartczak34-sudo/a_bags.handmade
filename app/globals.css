@@ -1308,6 +1308,25 @@ footer {
   text-transform: uppercase;
 }
 
+.admin-status-product-link {
+  display: block;
+  padding: 7px 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-status-product-link + span {
+  display: block;
+  font-size: .875rem;
+}
+
 .modal-open {
   overflow: hidden;
 }

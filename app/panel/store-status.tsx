@@ -21,7 +21,7 @@ type StoreStatusPayload = {
     ready: boolean;
     totalVisible: number;
     completeVisible: number;
-    incomplete: Array<{ id: string; name: string }>;
+    incomplete: Array<{ id: string; name: string; missing: string[] }>;
   };
   legal: {
     launchReady: boolean;
@@ -60,7 +60,7 @@ function readableStripeMode(value: StoreStatusPayload["stripeMode"]) {
   return "NIEZNANY TRYB";
 }
 
-export default function StoreStatus() {
+export default function StoreStatus({ onEditCompliance }: { onEditCompliance: (productId: string) => void }) {
   const [status, setStatus] = useState<StoreStatusPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -122,9 +122,9 @@ export default function StoreStatus() {
           <article className="admin-review-card" style={{ marginBottom: "1.25rem" }}>
             <div className="admin-review-meta">
               <div>
-                <strong>{status.launchReady ? "Sklep gotowy do sprzedaży" : "Sprzedaż nadal zablokowana"}</strong>
+                <strong>{status.launchReady ? "Sklep gotowy do sprzedaży" : "Zamówienia online wstrzymane"}</strong>
                 <small>
-                  Checkout: {status.checkoutGate === "ready" ? "gotowy" : "fail-closed"} ·
+                  Płatność online {status.checkoutGate === "ready" ? "gotowa" : "wstrzymana"} ·
                   infrastruktura: {technicalReadyCount}/5 · GPSR modeli: {status.productCompliance.completeVisible}/{status.productCompliance.totalVisible}
                 </small>
               </div>
@@ -174,7 +174,12 @@ export default function StoreStatus() {
             {status.productCompliance.incomplete.length > 0 && (
               <ul style={{ margin: "1rem 0 0", paddingLeft: "1.25rem", display: "grid", gap: ".45rem" }}>
                 {status.productCompliance.incomplete.map((product) => (
-                  <li key={product.id}>{product.name}</li>
+                  <li key={product.id}>
+                    <button className="admin-status-product-link" type="button" onClick={() => onEditCompliance(product.id)}>
+                      Uzupełnij dane produktu {product.name}
+                    </button>
+                    <span>Brakuje {product.missing.join(", ")}.</span>
+                  </li>
                 ))}
               </ul>
             )}

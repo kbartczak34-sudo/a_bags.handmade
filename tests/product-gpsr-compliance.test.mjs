@@ -28,17 +28,14 @@ test("owner has a protected editor for per-product compliance data", () => {
   assert.match(manager, /Materiały i komponenty/);
   assert.match(manager, /Informacje bezpieczeństwa/);
   assert.match(panel, /GPSR produktów/);
-  assert.match(panel, /<ProductComplianceManager \/>/);
+  assert.match(panel, /<ProductComplianceManager initialProductId=/);
 });
 
 test("checkout fails closed when selected product compliance is incomplete", () => {
   const checkout = read("app/api/checkout/route.ts");
   assert.match(checkout, /productComplianceComplete/);
   assert.match(checkout, /product_compliance_incomplete/);
-  assert.match(checkout, /productIdentifier\.trim\(\)/);
-  assert.match(checkout, /materials\.trim\(\)/);
-  assert.match(checkout, /careInstructions\.trim\(\)/);
-  assert.match(checkout, /safetyInfo\.trim\(\)/);
+  assert.match(checkout, /import \{ productComplianceComplete \} from "\.\.\/\.\.\/\.\.\/lib\/product-compliance"/);
 });
 
 test("Stripe promotion codes remain disabled until price-history support exists", () => {

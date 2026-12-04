@@ -12,10 +12,10 @@ import Script from "next/script";
 import {Icon} from "./storefront-icons";
 import {EditorialAtelier,EditorialDetails,EditorialHelp,openShopping} from "./storefront-editorial";
 import { getCatalogColor, normalizeCatalogSearch } from "../lib/storefront-catalog";
-import {
-  products as initialProducts,
-  type CatalogProduct,
-} from "../lib/catalog";
+import { standardShippingAmount, type CatalogProduct } from "../lib/catalog";
+import { productComplianceComplete } from "../lib/product-compliance";
+import { buildCartInquiry, MAX_CART_MODELS, MAX_CART_QUANTITY, restoreCart, updateCartQuantity } from "../lib/storefront-cart";
+import { whatsappHref } from "./public-contact";
 import {
   defaultSiteContent,
   type SiteContentPayload,
@@ -38,8 +38,10 @@ export default function Home() {
   const [heroImageUrl, setHeroImageUrl] = useState(
     "/images/limitowana-kolekcja.jpg",
   );
-  const [products, setProducts] = useState<CatalogProduct[]>(initialProducts);
+  const [products, setProducts] = useState<CatalogProduct[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState("");
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
   const [catalogQuery, setCatalogQuery] = useState("");
   const [catalogColor, setCatalogColor] = useState("");
   const [catalogMax, setCatalogMax] = useState("");
@@ -85,6 +87,8 @@ export default function Home() {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutPending, setCheckoutPending] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
+  const [checkoutAvailability, setCheckoutAvailability] = useState<"loading" | "available" | "unavailable" | "unknown">("loading");
+  const [availabilityAttempt, setAvailabilityAttempt] = useState(0);
   const [paymentNotice, setPaymentNotice] = useState("");
   const cartRestored = useRef(false);
   const checkoutErrorRef = useRef<HTMLParagraphElement>(null);
@@ -131,11 +135,33 @@ export default function Home() {
         if (active) {
           setCatalogError("Nie udało się odświeżyć produktów. Spróbuj ponownie za chwilę.");
         }
+      })
+      .finally(() => {
+        if (active) setCatalogLoading(false);
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [catalogAttempt]);
+
+  useEffect(() => {
+    const request = new AbortController();
+    fetch("/api/legal-status", { cache: "no-store", signal: request.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Status sklepu niedostępny.");
+        const status = await response.json();
+        if (typeof status.onlineCheckoutAvailable !== "boolean") {
+          throw new Error("Brak statusu płatności.");
+        }
+        if (!request.signal.aborted) {
+          setCheckoutAvailability(status.onlineCheckoutAvailable ? "available" : "unavailable");
+        }
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setCheckoutAvailability("unknown");
+      });
+    return () => request.abort();
+  }, [availabilityAttempt]);
 
   useEffect(() => {
     let active = true;
@@ -166,9 +192,9 @@ export default function Home() {
 
     try {
       const savedCart = window.localStorage.getItem("abags-cart");
-      if (savedCart) restoredCart = JSON.parse(savedCart);
+      if (savedCart) restoredCart = restoreCart(JSON.parse(savedCart));
     } catch {
-      window.localStorage.removeItem("abags-cart");
+      // The cart can still be used during this visit if storage is unavailable.
     }
 
     const url = new URL(window.location.href);
@@ -196,7 +222,11 @@ export default function Home() {
 
   useEffect(() => {
     if (!cartRestored.current) return;
-    window.localStorage.setItem("abags-cart", JSON.stringify(cart));
+    try {
+      window.localStorage.setItem("abags-cart", JSON.stringify(cart));
+    } catch {
+      // Storage can be disabled or full in an embedded browser.
+    }
   }, [cart]);
 
   useEffect(() => {
@@ -231,17 +261,25 @@ export default function Home() {
   const cartItems = useMemo(
     () =>
       products
-        .filter((product) => cart[product.id])
+        .filter((product) => Object.hasOwn(cart, product.id))
         .map((product) => ({ ...product, quantity: cart[product.id] })),
     [cart, products],
   );
 
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const missingCartIds = !catalogLoading && !catalogError
+    ? Object.keys(cart).filter((id) => !products.some((product) => product.id === id))
+    : [];
+  const cartPaymentAvailable = checkoutAvailability === "available" &&
+    cartItems.length > 0 && cartItems.every(productComplianceComplete);
+  const cartInquiry = buildCartInquiry(cartItems);
+  const cartEmailHref = `mailto:${siteContent.contact.email}?subject=${encodeURIComponent("Zapytanie o torebki A-Bags")}&body=${encodeURIComponent(cartInquiry)}`;
+  const cartWhatsAppHref = whatsappHref(siteContent.contact.whatsappNumber, cartInquiry);
   const subtotal = cartItems.reduce(
-    (sum, item) => sum + item.price * item.quantity,
+    (sum, item) => sum + item.unitAmount * item.quantity,
     0,
-  );
-  const delivery = cartCount === 0 ? 0 : 14.99;
+  ) / 100;
+  const delivery = cartCount === 0 ? 0 : standardShippingAmount / 100;
   const total = subtotal + delivery;
   const themeStyle = {
     "--ink": siteContent.theme.ink,
@@ -259,25 +297,23 @@ export default function Home() {
 
   const closeMenu = () => setMenuOpen(false);
 
+  const retryCatalog = () => {
+    setCatalogError("");
+    setCatalogLoading(true);
+    setCatalogAttempt((attempt) => attempt + 1);
+  };
+
   const addToCart = (productId: string) => {
-    setCart((current) => ({
-      ...current,
-      [productId]: (current[productId] ?? 0) + 1,
-    }));
+    setCart((current) => updateCartQuantity(current, productId, 1));
     setCartOpen(true);
   };
 
   const changeQuantity = (productId: string, delta: number) => {
-    setCart((current) => {
-      const nextQuantity = (current[productId] ?? 0) + delta;
-      const nextCart = { ...current };
-      if (nextQuantity <= 0) delete nextCart[productId];
-      else nextCart[productId] = nextQuantity;
-      return nextCart;
-    });
+    setCart((current) => updateCartQuantity(current, productId, delta));
   };
 
   const openCheckout = () => {
+    if (!cartPaymentAvailable) return;
     setCartOpen(false);
     setCheckoutError("");
     setCheckoutOpen(true);
@@ -285,6 +321,7 @@ export default function Home() {
 
   const handleCheckout = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!cartPaymentAvailable || checkoutPending) return;
     setCheckoutPending(true);
     setCheckoutError("");
 
@@ -492,14 +529,18 @@ export default function Home() {
         </div>
 
         {catalogError && (
-          <p className="catalog-error" role="status">{catalogError}</p>
+          <div className="ab-catalog-feedback">
+            <p className="catalog-error" role="status">{catalogError}</p>
+            <button type="button" className="ab-button ab-button-outline" onClick={retryCatalog}>Wczytaj ponownie</button>
+          </div>
         )}
 
         <div className="abags-catalog-controls ab-catalog-tools" aria-label="Wyszukiwanie i filtrowanie kolekcji"><label className="ab-search"><Icon name="search"/><input type="search" aria-label="Szukaj torebki" value={catalogQuery} onChange={(e)=>setCatalogQuery(e.target.value)} placeholder="Nazwa, kolor, fason…"/></label><label className="ab-select"><span>Budżet</span><select aria-label="Cena do (zł)" value={catalogMax} onChange={e=>setCatalogMax(e.target.value)}><option value="">Wszystkie ceny</option><option value="225">Do 225 zł</option><option value="275">Do 275 zł</option><option value="325">Do 325 zł</option></select><Icon name="chevron" size={16}/></label><label className="ab-select"><span>Sortowanie</span><select aria-label="Sortuj" value={catalogSort} onChange={e=>setCatalogSort(e.target.value)}><option value="default">Domyślnie</option><option value="price-asc">Cena rosnąco</option><option value="price-desc">Cena malejąco</option><option value="name">Nazwa A–Z</option></select><Icon name="chevron" size={16}/></label></div>
         <div className="ab-filter-row"><div className="ab-color-filters" role="group" aria-label="Kolor"><button type="button" className={!catalogColor?"is-active":""} aria-pressed={!catalogColor} onClick={()=>setCatalogColor("")}>Wszystkie</button>{catalogColors.map(color=><button type="button" key={color} className={catalogColor===color?"is-active":""} aria-pressed={catalogColor===color} onClick={()=>setCatalogColor(color)}>{color}</button>)}</div><button type="button" className="ab-favorites-filter" onClick={()=>openShopping("wishlist")}><Icon name="heart" size={17}/>Moje ulubione</button></div>
-        <div className="ab-results-meta"><p className="abags-catalog-count" role="status">Wyświetlono {Math.min(visibleProducts.length,catalogLimit)} z {visibleProducts.length} modeli. {comparedProducts.length>0&&<a href="#porownanie">Porównanie ({comparedProducts.length})</a>}</p><button type="button" onClick={()=>{setCatalogQuery("");setCatalogColor("");setCatalogMax("");setCatalogSort("default");setCatalogLimit(6);}}>Wyczyść filtry<Icon name="close" size={14}/></button></div>
-        <div className="product-grid ab-product-grid">
-          {products.length === 0 && !catalogError && (
+        <div className="ab-results-meta"><p className="abags-catalog-count" role="status">{catalogLoading ? "Wczytuję kolekcję…" : !catalogError && `Wyświetlono ${Math.min(visibleProducts.length, catalogLimit)} z ${visibleProducts.length} modeli.`} {comparedProducts.length > 0 && <a href="#porownanie">Porównanie ({comparedProducts.length})</a>}</p><button type="button" onClick={()=>{setCatalogQuery("");setCatalogColor("");setCatalogMax("");setCatalogSort("default");setCatalogLimit(6);}}>Wyczyść filtry<Icon name="close" size={14}/></button></div>
+        <div className="product-grid ab-product-grid" aria-busy={catalogLoading}>
+          {catalogLoading && [0, 1, 2].map((index) => <div key={index} className="ab-catalog-skeleton" aria-hidden="true" />)}
+          {products.length === 0 && !catalogError && !catalogLoading && (
             <div className="empty-collection">
               <span aria-hidden="true">◇</span>
               <h3>{siteContent.collection.emptyTitle}</h3>
@@ -538,6 +579,9 @@ export default function Home() {
               <button
                 className="add-button ab-add-button"
                 type="button"
+                disabled={Object.hasOwn(cart, product.id)
+                  ? cart[product.id] >= MAX_CART_QUANTITY
+                  : Object.keys(cart).length >= MAX_CART_MODELS}
                 onClick={() => addToCart(product.id)}
               >
                 Dodaj do koszyka <Icon name="plus" size={18}/>
@@ -781,7 +825,22 @@ export default function Home() {
               </button>
             </div>
 
-            {cartItems.length === 0 ? (
+            {missingCartIds.length > 0 && (
+              <div className="ab-cart-notice" role="status">
+                <p>Niektórych modeli z zapisanego koszyka nie ma już w kolekcji.</p>
+                <button type="button" className="ab-text-button" onClick={() => setCart((current) =>
+                  Object.fromEntries(Object.entries(current).filter(([id]) => !missingCartIds.includes(id)))
+                )}>Usuń niedostępne modele</button>
+              </div>
+            )}
+            {catalogLoading ? (
+              <p className="ab-cart-notice" role="status">Sprawdzam modele w koszyku…</p>
+            ) : catalogError ? (
+              <div className="ab-cart-notice">
+                <p role="status">Nie udało się sprawdzić zawartości koszyka. Twoje wybory są nadal zapisane.</p>
+                <button type="button" className="ab-text-button" onClick={retryCatalog}>Spróbuj ponownie</button>
+              </div>
+            ) : cartItems.length === 0 ? (
               <div className="empty-cart">
                 <span aria-hidden="true">○</span>
                 <h3>Twój koszyk jest pusty</h3>
@@ -818,6 +877,7 @@ export default function Home() {
                             type="button"
                             onClick={() => changeQuantity(item.id, 1)}
                             aria-label={`Dodaj jedną sztukę ${item.name}`}
+                            disabled={item.quantity >= MAX_CART_QUANTITY}
                           >
                             +
                           </button>
@@ -829,13 +889,34 @@ export default function Home() {
                 </div>
 
                 <div className="cart-summary">
-<div><span>Produkty</span><span>{priceFormatter.format(subtotal)}</span></div>
-                  <div><span>Dostawa</span><span>{priceFormatter.format(delivery)}</span></div>
-                  <div className="summary-total"><span>Razem</span><strong>{priceFormatter.format(total)}</strong></div>
-                  <button className="checkout-button" type="button" onClick={openCheckout}>
-                    Przejdź do płatności <span aria-hidden="true">→</span>
-                  </button>
-                  <small>Bezpieczna płatność Stripe: BLIK, karta lub obsługiwany portfel mobilny.</small>
+                  <div><span>Produkty</span><span>{priceFormatter.format(subtotal)}</span></div>
+                  {cartPaymentAvailable ? (
+                    <>
+                      <div><span>Dostawa</span><span>{priceFormatter.format(delivery)}</span></div>
+                      <div className="summary-total"><span>Razem</span><strong>{priceFormatter.format(total)}</strong></div>
+                      <button className="checkout-button" type="button" onClick={openCheckout}>Przejdź do płatności</button>
+                      <small>Bezpieczna płatność Stripe: BLIK, karta lub obsługiwany portfel mobilny.</small>
+                    </>
+                  ) : (
+                    <section className="ab-cart-inquiry" aria-labelledby="cart-inquiry-title">
+                      <h3 id="cart-inquiry-title">Zapytaj pracownię o wybrane torebki</h3>
+                      <p role="status">
+                        {checkoutAvailability === "loading" && "Sprawdzam dostępność płatności online…"}
+                        {checkoutAvailability === "unknown" && "Nie udało się sprawdzić dostępności płatności online."}
+                        {checkoutAvailability === "unavailable" && "Płatność online jest obecnie niedostępna."}
+                        {checkoutAvailability === "available" && "Co najmniej jeden model w koszyku nie jest dostępny do zakupu online."}
+                      </p>
+                      <p>Skontaktuj się z pracownią, aby potwierdzić dostępność, cenę i termin. Wiadomość jest zapytaniem o ofertę.</p>
+                      <a className="ab-button" href={cartEmailHref}><Icon name="mail" size={18}/>Przygotuj e-mail z koszyka</a>
+                      <a className="ab-button ab-button-outline" href={cartWhatsAppHref} target="_blank" rel="noopener noreferrer">Otwórz zapytanie w WhatsApp</a>
+                      {checkoutAvailability === "unknown" && (
+                        <button type="button" className="ab-text-button" onClick={() => {
+                          setCheckoutAvailability("loading");
+                          setAvailabilityAttempt((attempt) => attempt + 1);
+                        }}>Sprawdź płatności ponownie</button>
+                      )}
+                    </section>
+                  )}
                 </div>
               </>
             )}

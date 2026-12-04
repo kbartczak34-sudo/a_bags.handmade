@@ -1,6 +1,7 @@
 import { isAdminRequest } from "../../../../lib/admin-auth";
 import { getPublicLegalConfig } from "../../../../lib/legal-config";
 import { listAdminProducts } from "../../../../lib/products";
+import { missingProductCompliance } from "../../../../lib/product-compliance";
 import { getRuntimeBindings } from "../../../../lib/runtime-env";
 import {
   getStripeKeyMode,
@@ -19,15 +20,6 @@ function json(data: unknown, status = 200) {
 
 function hasValue(value: string | undefined) {
   return Boolean((value ?? "").trim());
-}
-
-function productComplianceComplete(product: Awaited<ReturnType<typeof listAdminProducts>>[number]) {
-  return Boolean(
-    product.productIdentifier.trim() &&
-      product.materials.trim() &&
-      product.careInstructions.trim() &&
-      product.safetyInfo.trim(),
-  );
 }
 
 export async function GET(request: Request) {
@@ -62,15 +54,19 @@ export async function GET(request: Request) {
     ready: false,
     totalVisible: 0,
     completeVisible: 0,
-    incomplete: [] as Array<{ id: string; name: string }>,
+    incomplete: [] as Array<{ id: string; name: string; missing: string[] }>,
   };
 
   if (databaseReady) {
     try {
       const visibleProducts = (await listAdminProducts()).filter((product) => product.isVisible);
       const incomplete = visibleProducts
-        .filter((product) => !productComplianceComplete(product))
-        .map((product) => ({ id: product.id, name: product.name }));
+        .map((product) => ({
+          id: product.id,
+          name: product.name,
+          missing: missingProductCompliance(product),
+        }))
+        .filter((product) => product.missing.length > 0);
       productCompliance = {
         ready: visibleProducts.length > 0 && incomplete.length === 0,
         totalVisible: visibleProducts.length,

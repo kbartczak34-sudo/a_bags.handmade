@@ -37,6 +37,12 @@ type AdminTab =
 
 export default function AdminPanel({ ownerName }: { ownerName: string }) {
   const [activeTab, setActiveTab] = useState<AdminTab>("status");
+  const [complianceProductId, setComplianceProductId] = useState("");
+
+  function editCompliance(productId: string) {
+    setComplianceProductId(productId);
+    setActiveTab("compliance");
+  }
 
   return (
     <main className="admin-page">
@@ -82,7 +88,7 @@ export default function AdminPanel({ ownerName }: { ownerName: string }) {
         <button type="button" className={activeTab === "craft" ? "is-active" : ""} onClick={() => setActiveTab("craft")}>
           <span>06</span>Laboratorium rzemiosła
         </button>
-        <button type="button" className={activeTab === "compliance" ? "is-active" : ""} onClick={() => setActiveTab("compliance")}>
+        <button type="button" className={activeTab === "compliance" ? "is-active" : ""} onClick={() => editCompliance("")}>
           <span>07</span>GPSR produktów
         </button>
         <button type="button" className={activeTab === "reviews" ? "is-active" : ""} onClick={() => setActiveTab("reviews")}>
@@ -100,13 +106,13 @@ export default function AdminPanel({ ownerName }: { ownerName: string }) {
       </nav>
 
       <div className="admin-tab-content">
-        {activeTab === "status" && <><BusinessDashboard /><StoreStatus /></>}
+        {activeTab === "status" && <><StoreStatus onEditCompliance={editCompliance} /><BusinessDashboard /></>}
         {activeTab === "page" && <SiteContentEditor />}
         {activeTab === "products" && <ProductPanel />}
         {activeTab === "stitches" && <StitchManager />}
         {activeTab === "customizer" && <><BagBuilderSettingsManager /><CustomizerAssetsManager /></>}
         {activeTab === "craft" && <><CraftEvidenceCoverage /><CraftColorBindingManager /><CraftAccessoryManager /><CraftBuilderAccessoryBindingManager /><CraftAccessoryBomUsageManager /><CraftProductionRecipeManager /><CraftCalibrationManager /></>}
-        {activeTab === "compliance" && <ProductComplianceManager />}
+        {activeTab === "compliance" && <ProductComplianceManager initialProductId={complianceProductId} />}
         {activeTab === "reviews" && <ReviewManager />}
         {activeTab === "orders" && <OrdersManager />}
         {activeTab === "cases" && <CustomerCasesManager />}

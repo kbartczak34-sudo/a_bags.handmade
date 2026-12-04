@@ -179,11 +179,11 @@ export default function ProductPreviewEnhancer() {
               <div className="abags-preview-availability"><strong>Ręcznie wykonany model</strong><span>Dostępność może być ograniczona ze względu na ręczny proces wykonania.</span></div>
               <strong className="abags-preview-price">{product.price}<small>Cena końcowa widoczna w sklepie.</small></strong>
               <div className="abags-preview-actions">
-                <button className="abags-preview-add" type="button" onClick={addToCart}>Zamów / dodaj do koszyka →</button>
+                <button className="abags-preview-add" type="button" onClick={addToCart}>Dodaj do koszyka</button>
                 <button className="abags-preview-cart" type="button" onClick={openCart}>Przejdź do koszyka</button>
               </div>
               <button className="abags-preview-return" type="button" onClick={closePreview}>← Wróć do katalogu produktów</button>
-              <p className="abags-preview-note">Produkt handmade · bezpieczna płatność Stripe · dostawa zgodnie z podsumowaniem zamówienia</p>
+              <p className="abags-preview-note">W koszyku sprawdzisz dostępne opcje zakupu i kontaktu z pracownią.</p>
             </div>
           </section>
         </div>

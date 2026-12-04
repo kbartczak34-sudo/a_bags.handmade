@@ -1,6 +1,8 @@
-import { standardShippingAmount, type CatalogProduct } from "../../../lib/catalog";
+import { standardShippingAmount } from "../../../lib/catalog";
 import { getOrderSettings } from "../../../lib/orders";
 import { findVisibleProductsByIds } from "../../../lib/products";
+import { productComplianceComplete } from "../../../lib/product-compliance";
+import { MAX_CART_MODELS, MAX_CART_QUANTITY } from "../../../lib/storefront-cart";
 import {
   detectStripeKeyMode,
   getStripeSecretKey,
@@ -43,7 +45,7 @@ function parsePayload(value: unknown) {
   const termsAccepted = value.termsAccepted === true;
   if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 254) return null;
   if (!termsAccepted) return null;
-  if (value.items.length === 0 || value.items.length > 12) return null;
+  if (value.items.length === 0 || value.items.length > MAX_CART_MODELS) return null;
 
   const quantities = new Map<string, number>();
 
@@ -55,27 +57,18 @@ function parsePayload(value: unknown) {
     if (!/^[a-zA-Z0-9-]{1,80}$/.test(id) || !Number.isInteger(quantity)) {
       return null;
     }
-    if ((quantity as number) < 1 || (quantity as number) > 10) return null;
+    if ((quantity as number) < 1 || (quantity as number) > MAX_CART_QUANTITY) return null;
 
     quantities.set(id, (quantities.get(id) ?? 0) + (quantity as number));
   }
 
   const items: RequestedItem[] = [];
   for (const [id, quantity] of quantities) {
-    if (quantity > 10) return null;
+    if (quantity > MAX_CART_QUANTITY) return null;
     items.push({ id, quantity });
   }
 
   return { email, termsAccepted, items };
-}
-
-function productComplianceComplete(product: CatalogProduct) {
-  return Boolean(
-    product.productIdentifier.trim() &&
-      product.materials.trim() &&
-      product.careInstructions.trim() &&
-      product.safetyInfo.trim(),
-  );
 }
 
 function publicStripeErrorMessage(code: string) {
