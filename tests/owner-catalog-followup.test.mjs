@@ -24,3 +24,15 @@ test("owner settings cannot publish defaults after failed initial read",()=>{
  const code=readFileSync(p,"utf8");assert.match(code,/if \(!loaded \|\| saving\) return/);assert.match(code,/setLoaded\(true\)/);assert.match(code,/Ponów odczyt/);
  }
 });
+
+
+test("edge-on mobile WebGL band retains verified contact despite slight raster foreshortening",()=>{
+ const side=()=>({...evidence(),back:{sampled:147,contact:147,bottom:60,bottomContact:60,leftContact:111,rightContact:36,contactRatio:1,bottomContactRatio:1}});
+ assert.doesNotThrow(()=>check("mobile-woven","Bok",side()));
+ for(const patch of [{sampled:139,contact:139},{contact:135,contactRatio:135/147},{bottomContact:55,bottomContactRatio:55/60},{rightContact:0}]){
+   const item=side();Object.assign(item.back,patch);assert.throws(()=>check("mobile-woven","Bok",item));
+ }
+ assert.throws(()=>check("desktop-woven","Bok",side()));
+ assert.throws(()=>check("mobile-woven","3/4",side()));
+ assert.throws(()=>check("mobile-chain","Bok",{...side(),strapOwner:"canvas"}));
+});
