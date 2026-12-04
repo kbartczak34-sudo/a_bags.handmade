@@ -89,7 +89,14 @@ function assertRearAccessory(label, view, evidence) {
     throw new Error(`${label} ${view}: the shoulder band must have one verified volumetric renderer.`);
   }
   const minimumBackSamples = view === "Bok" ? 150 : 300;
-  if (back.sampled < minimumBackSamples || back.contact < 55 || back.contactRatio < 0.08 || back.bottomContact < 50 || back.bottomContactRatio < 0.35) {
+  // A foreshortened band can have fewer than 50 pixels in the lower
+  // sampling region. Require near-complete contact in that small region,
+  // while retaining the original absolute and proportional checks otherwise.
+  const smallBottomRegion = back.bottom < 50;
+  const bottomEvidence = smallBottomRegion
+    ? back.bottom >= 30 && back.bottomContact >= Math.ceil(back.bottom * .90) && back.bottomContactRatio >= .90
+    : back.bottomContact >= 50 && back.bottomContactRatio >= .35;
+  if (back.sampled < minimumBackSamples || back.contact < 55 || back.contactRatio < 0.08 || !bottomEvidence) {
     throw new Error(`${label} ${view}: rear strap/chain no longer meets the WebGL body at its calibrated anchors: ${JSON.stringify(back)}`);
   }
   if (view !== "Bok" && (back.leftContact < 20 || back.rightContact < 20)) {

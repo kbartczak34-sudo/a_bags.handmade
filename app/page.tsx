@@ -60,6 +60,15 @@ export default function Home() {
     return result;
   }, [products, attributes, catalogQuery, catalogColor, catalogMax, catalogSort]);
   const comparedProducts = products.filter((p) => comparedIds.includes(p.id));
+  useEffect(() => {
+    const revealProduct = () => {
+      setCatalogQuery("");
+      setCatalogColor("");
+      setCatalogMax("");
+    };
+    window.addEventListener("abags:reveal-product", revealProduct);
+    return () => window.removeEventListener("abags:reveal-product", revealProduct);
+  }, []);
   const [reviews, setReviews] = useState<StorefrontReview[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [reviewPending, setReviewPending] = useState(false);
@@ -534,7 +543,7 @@ export default function Home() {
           )}
           {products.length > 0 && visibleProducts.length === 0 && <p className="empty-collection">Nie znaleziono modeli pasujących do filtrów.</p>}
           {visibleProducts.map((product) => (
-            <article className="product-card" key={product.id}>
+            <article className="product-card" key={product.id} data-abags-product-id={product.id}>
               <div className={`product-visual ${product.tone}`}>
                 <span className="product-number">{product.number}</span>
                 {product.imageUrl ? (

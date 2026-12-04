@@ -76,6 +76,7 @@ export default function ProductPreviewEnhancer() {
 
     const openFromTarget = (target: EventTarget | null) => {
       if (!(target instanceof Element)) return false;
+      if (target.closest("[data-abags-wishlist-id]")) return false;
       const trigger = target.closest<HTMLElement>("[data-preview-trigger='true'], .product-preview-trigger");
       if (!trigger) return false;
       const card = trigger.closest<HTMLElement>(".product-card");

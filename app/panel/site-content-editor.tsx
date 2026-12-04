@@ -192,6 +192,7 @@ export default function SiteContentEditor() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [removeHeroImage, setRemoveHeroImage] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveStage, setSaveStage] = useState("");
   const [message, setMessage] = useState("");
@@ -224,6 +225,7 @@ export default function SiteContentEditor() {
         if (!active) return;
         setContent(data.content);
         setSavedContent(data.content);
+        setLoaded(true);
         setHeroImageUrl(data.heroImageUrl);
       })
       .catch((reason) => {
@@ -290,6 +292,7 @@ export default function SiteContentEditor() {
 
   const handleSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!loaded || saving) return;
     setSaving(true);
     setMessage("");
     setError("");
@@ -346,6 +349,8 @@ export default function SiteContentEditor() {
 
       {loading ? (
         <p className="admin-content-state">Wczytywanie treści strony…</p>
+      ) : !loaded ? (
+        <div role="alert" className="admin-content-state"><p>{error || "Nie udało się odczytać zapisanych ustawień."}</p><p>Zapis zablokowany, aby nie nadpisać treści domyślnymi wartościami.</p><button type="button" onClick={() => window.location.reload()}>Ponów odczyt</button></div>
       ) : (
         <form className="site-editor-form" onSubmit={handleSave}>
           <details className="site-editor-group" open>

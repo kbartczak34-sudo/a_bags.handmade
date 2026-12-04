@@ -26,6 +26,7 @@ export default function ContactSocialManager() {
   const [content, setContent] = useState<SiteContent>(defaultSiteContent);
   const [saved, setSaved] = useState<SiteContent>(defaultSiteContent);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -43,6 +44,7 @@ export default function ContactSocialManager() {
       .then((next) => {
         setContent(next);
         setSaved(next);
+        setLoaded(true);
       })
       .catch((reason) => {
         if (!controller.signal.aborted) {
@@ -80,6 +82,7 @@ export default function ContactSocialManager() {
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!loaded || saving) return;
     setSaving(true);
     setMessage("");
     setError("");
@@ -108,6 +111,10 @@ export default function ContactSocialManager() {
 
   if (loading) {
     return <p className="admin-content-state">Wczytywanie kontaktu i social media…</p>;
+  }
+
+  if (!loaded) {
+    return <div role="alert" className="admin-content-state"><p>{error || "Nie udało się odczytać kontaktu."}</p><p>Zapis zablokowany, aby zachować aktualne ustawienia sklepu.</p><button type="button" onClick={() => window.location.reload()}>Ponów odczyt</button></div>;
   }
 
   return (

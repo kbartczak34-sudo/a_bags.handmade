@@ -136,12 +136,10 @@ export default function StorefrontExperience() {
     if (products.length === 0) return;
 
     const enhance = () => {
-      const byName = new Map(products.map((product) => [product.name.trim(), product]));
+      const byId = new Map(products.map((product) => [product.id, product]));
       document.querySelectorAll<HTMLElement>(".product-card").forEach((card) => {
-        const name = card.querySelector<HTMLElement>(".product-info h3")?.textContent?.trim() ?? "";
-        const product = byName.get(name);
+        const product = byId.get(card.dataset.abagsProductId ?? "");
         if (!product) return;
-        card.dataset.abagsProductId = product.id;
 
         const visual = card.querySelector<HTMLElement>(".product-visual");
         if (visual && !visual.querySelector(".abags-wishlist-toggle")) {
@@ -149,9 +147,11 @@ export default function StorefrontExperience() {
           wishlistButton.type = "button";
           wishlistButton.className = "abags-wishlist-toggle";
           wishlistButton.dataset.abagsWishlistId = product.id;
-          wishlistButton.setAttribute("aria-pressed", "false");
-          wishlistButton.setAttribute("aria-label", "Dodaj do ulubionych");
-          wishlistButton.textContent = "♡";
+          const active = wishlist.includes(product.id);
+          wishlistButton.classList.toggle("is-active", active);
+          wishlistButton.setAttribute("aria-pressed", String(active));
+          wishlistButton.setAttribute("aria-label", active ? "Usuń z ulubionych" : "Dodaj do ulubionych");
+          wishlistButton.textContent = active ? "♥" : "♡";
           visual.appendChild(wishlistButton);
         }
 
@@ -159,7 +159,11 @@ export default function StorefrontExperience() {
         if (addButton && !card.querySelector(".abags-premium-meta")) {
           const meta = document.createElement("div");
           meta.className = "abags-premium-meta";
-          meta.innerHTML = `<span>Ręcznie wykonana</span><span>Mała seria</span>${product.stitchType ? `<span>${product.stitchType}</span>` : ""}`;
+          for (const label of ["Ręcznie wykonana", "Mała seria", product.stitchType].filter(Boolean)) {
+            const span = document.createElement("span");
+            span.textContent = label;
+            meta.appendChild(span);
+          }
           addButton.parentElement?.insertBefore(meta, addButton);
         }
 
@@ -215,7 +219,7 @@ export default function StorefrontExperience() {
       observer.disconnect();
       document.removeEventListener("click", onClick);
     };
-  }, [products, wishlist.length, contact.whatsappNumber]);
+  }, [products, wishlist, contact.whatsappNumber]);
 
   useEffect(() => {
     if (!modal) return;
@@ -247,13 +251,26 @@ export default function StorefrontExperience() {
 
   const openProduct = (product: ExperienceProduct) => {
     setModal(null);
-    const card = document.querySelector<HTMLElement>(`.product-card[data-abags-product-id="${CSS.escape(product.id)}"]`);
-    if (!card) {
-      document.getElementById("kolekcja")?.scrollIntoView({ behavior: "smooth" });
-      return;
-    }
-    card.scrollIntoView({ behavior: "smooth", block: "center" });
-    window.setTimeout(() => card.querySelector<HTMLButtonElement>(".product-preview-trigger")?.click(), 350);
+    const selector = `.product-card[data-abags-product-id="${CSS.escape(product.id)}"]`;
+    const reveal = () => {
+      const card = document.querySelector<HTMLElement>(selector);
+      if (!card) return false;
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+      window.setTimeout(() => {
+        if (card.isConnected) card.querySelector<HTMLButtonElement>(".product-preview-trigger")?.click();
+      }, 350);
+      return true;
+    };
+    if (reveal()) return;
+    window.dispatchEvent(new Event("abags:reveal-product"));
+    // The catalog's React commit may arrive after the modal closes.
+    let attempts = 0;
+    const retry = () => {
+      if (reveal()) return;
+      if (++attempts < 20) window.setTimeout(retry, 50);
+      else document.getElementById("kolekcja")?.scrollIntoView({ behavior: "smooth" });
+    };
+    window.setTimeout(retry, 50);
   };
 
   const startQuiz = () => {
