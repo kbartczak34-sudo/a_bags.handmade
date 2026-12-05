@@ -47,6 +47,7 @@ function ProductThumb({ product }: { product: ExperienceProduct }) {
 export default function StorefrontExperience() {
   const contact = usePublicContact();
   const [products, setProducts] = useState<ExperienceProduct[]>([]);
+  const [productsPending, setProductsPending] = useState(true);
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [modal, setModal] = useState<ModalKind>(null);
   const [wishlist, setWishlist] = useState<string[]>([]);
@@ -242,7 +243,6 @@ export default function StorefrontExperience() {
   );
 
   const quizResults = useMemo(() => rankQuizProducts(products, quizAnswers), [products, quizAnswers]);
-  const [productsPending, setProductsPending] = useState(true);
 
   const openProduct = (product: ExperienceProduct) => {
     setModal(null);
