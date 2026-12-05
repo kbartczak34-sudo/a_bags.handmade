@@ -102,7 +102,8 @@ test("project can be saved locally and sent to the workshop without invented pri
 });
 
 test("legacy entry still keeps product API and exact uploaded atelier assets available outside Builder 3.0", () => {
-  assert.match(entry, /\/api\/products/);
+  assert.match(entry, /fetchPublicProducts\(/);
+  assert.match(fs.readFileSync("app/public-products-client.ts", "utf8"), /fetch\("\/api\/products"/);
   assert.match(entry, /\/api\/customizer-assets\?productId=/);
   assert.match(entry, /asset\.imageUrl/);
   assert.match(entry, /abags-vc-layer/);
