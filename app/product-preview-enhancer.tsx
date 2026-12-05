@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { productPath } from "../lib/product-url";
 import { openLoupe } from "./atelier-loupe";
 
 type PreviewProduct = {
@@ -188,6 +189,7 @@ export default function ProductPreviewEnhancer() {
                 {product.imageUrl && product.id && <button className="abags-preview-cart" type="button" onClick={() => { setProduct(null); openLoupe(product.id); }}>Obejrzyj splot pod lupą</button>}
               </div>
               <button className="abags-preview-return" type="button" onClick={closePreview}>← Wróć do katalogu produktów</button>
+              {product.id && <a className="abags-preview-return" href={productPath(product.id)}>Otwórz stałą kartę modelu</a>}
               <p className="abags-preview-note">W koszyku sprawdzisz dostępne opcje zakupu i kontaktu z pracownią.</p>
             </div>
           </section>

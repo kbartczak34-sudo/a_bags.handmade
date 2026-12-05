@@ -12,6 +12,7 @@ import Script from "next/script";
 import {Icon} from "./storefront-icons";
 import {EditorialAtelier,EditorialHelp,openShopping} from "./storefront-editorial";
 import AtelierLoupe from "./atelier-loupe";
+import { productPath } from "../lib/product-url";
 import { getCatalogColor, normalizeCatalogSearch } from "../lib/storefront-catalog";
 import { standardShippingAmount, type CatalogProduct } from "../lib/catalog";
 import { productComplianceComplete } from "../lib/product-compliance";
@@ -77,6 +78,29 @@ export default function Home() {
     window.addEventListener("abags:reveal-product", revealProduct);
     return () => window.removeEventListener("abags:reveal-product", revealProduct);
   }, []);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get("wybierz");
+    if (!id || !products.some(item => item.id === id)) return;
+    if (catalogLimit < products.length) {
+      window.dispatchEvent(new Event("abags:reveal-product"));
+      return;
+    }
+    const card = document.querySelector<HTMLElement>(`.product-card[data-abags-product-id="${CSS.escape(id)}"]`);
+    if (!card) return;
+    const open = () => {
+      const button = card.querySelector<HTMLButtonElement>(".product-preview-trigger");
+      if (!button) return;
+      observer.disconnect();
+      url.searchParams.delete("wybierz");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      button.click();
+    };
+    const observer = new MutationObserver(open);
+    observer.observe(card, { childList: true, subtree: true });
+    open();
+    return () => observer.disconnect();
+  }, [products, catalogLimit]);
   const [reviews, setReviews] = useState<StorefrontReview[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [reviewPending, setReviewPending] = useState(false);
@@ -571,7 +595,7 @@ export default function Home() {
               <div className="abags-catalog-card-actions ab-product-meta"><span>{attributes[product.id]?.shape||"Ręcznie szydełkowana"}</span><button type="button" aria-pressed={comparedIds.includes(product.id)} disabled={!comparedIds.includes(product.id) && comparedIds.length >= 3} onClick={()=>setComparedIds(ids=>ids.includes(product.id)?ids.filter(id=>id!==product.id):ids.length<3?[...ids,product.id]:ids)}><Icon name={comparedIds.includes(product.id)?"check":"compare"} size={16}/>{comparedIds.includes(product.id)?"Usuń z porównania":"Porównaj"}</button></div>
               <div className="product-info ab-product-name">
                 <div>
-                  <h3><button type="button" className="ab-product-title" data-preview-trigger="true">{product.name}</button></h3>
+                  <h3><a className="ab-product-title" href={productPath(product.id)}>{product.name}</a></h3>
                   <p>{product.detail}</p>
                 </div>
                 <strong>{priceFormatter.format(product.price)}</strong>

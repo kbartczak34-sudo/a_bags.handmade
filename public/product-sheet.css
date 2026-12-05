@@ -1,0 +1,13 @@
+:root{color:#493438;background:#fbf6f2;font:100%/1.65 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0}a{color:#743f51;text-underline-offset:.2em}
+header,main,footer{width:min(90%,76rem);margin-inline:auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:1.2rem 0;border-bottom:1px solid #d6c6bd}
+.wordmark{font:2.4rem/.9 Georgia,serif;color:#493438;text-decoration:none}.wordmark small{display:block;font:0.72rem/1.8 system-ui;letter-spacing:.22em;text-transform:uppercase}
+main{padding-block:clamp(2rem,5vw,4.5rem)}.sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,23rem),1fr));align-items:start;gap:clamp(2rem,6vw,5rem)}
+figure{margin:0;background:#f2e9e1;border-radius:4rem .3rem .3rem .3rem;overflow:hidden}figure img{display:block;width:100%;height:auto;max-height:76vh;object-fit:contain}
+.eyebrow{font-size:.875rem;letter-spacing:.09em;text-transform:uppercase}.copy h1,h1{font:normal clamp(2.4rem,5vw,4.6rem)/1.07 Georgia,serif;margin:1rem 0}.price{font:1.65rem Georgia,serif}
+.actions{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin:2rem 0}.cta{background:#713d50;color:white;text-decoration:none;padding:.75rem 1.15rem;border-radius:.25rem}
+details{border-block:1px solid #d6c6bd;padding:1rem 0;margin-block:1rem}summary{cursor:pointer}label,dt{display:block;font-weight:650;margin-top:.7rem}dd{margin:0;white-space:pre-line}input{display:block;width:100%;padding:.7rem;margin:.5rem 0;font:inherit;color:inherit;background:white;border:1px solid #bca9a2}footer,.safety{font-size:.875rem}footer{border-top:1px solid #d6c6bd;padding:1rem 0 2rem}a:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #713d50;outline-offset:4px}
+#share-tools{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-top:.75rem}
+#share-tools button{cursor:pointer;min-height:44px;background:#fffaf7;border:1px solid #bca9a2;border-radius:.25rem;padding:.45rem .85rem;color:#613746;font:inherit}
+#share-tools button:focus-visible{outline:3px solid #713d50;outline-offset:3px}
