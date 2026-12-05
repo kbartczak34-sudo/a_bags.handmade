@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Manrope } from "next/font/google";
 import AccessibilityClient from "./accessibility-client";
-import ExactLiveCustomizer from "./exact-live-customizer";
+import ExactLiveCustomizer from "./deferred-customizer";
 import LegalComplianceEnhancer from "./legal-compliance-enhancer";
 import PaymentMethodEnhancer from "./payment-method-enhancer";
 import PersonalizationEntry from "./personalization-entry";
