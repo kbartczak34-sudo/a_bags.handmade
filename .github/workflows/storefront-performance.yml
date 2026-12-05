@@ -1,0 +1,26 @@
+name: Storefront LIVE performance baseline
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/storefront-performance.yml'
+      - 'scripts/measure-storefront-performance.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Cold-load desktop and throttled mobile production
+        run: node scripts/measure-storefront-performance.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: storefront-performance
+          path: artifacts/storefront-performance/metrics.json
