@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchPublicProducts } from "./public-products-client";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -20,7 +21,7 @@ export default function ExactReferenceLibrary() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/products", { cache: "no-store", signal: controller.signal })
+    fetchPublicProducts(controller.signal)
       .then(async (response) => response.ok ? response.json() : Promise.reject(new Error("references unavailable")))
       .then((data: { products?: ProductReference[] }) => setProducts(Array.isArray(data.products) ? data.products.filter((item) => Boolean(item.imageUrl)) : []))
       .catch(() => { if (!controller.signal.aborted) setProducts([]); });

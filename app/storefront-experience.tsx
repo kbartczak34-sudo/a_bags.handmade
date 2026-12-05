@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchPublicProducts } from "./public-products-client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePublicContact, whatsappHref } from "./public-contact";
@@ -64,7 +65,7 @@ export default function StorefrontExperience() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/products", { cache: "no-store", signal: controller.signal })
+    fetchPublicProducts(controller.signal)
       .then(async (response) => {
         if (!response.ok) throw new Error("products unavailable");
         const data = (await response.json()) as { products?: ExperienceProduct[] };

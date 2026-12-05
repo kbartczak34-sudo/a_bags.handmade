@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchPublicProducts } from "./public-products-client";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -22,7 +23,7 @@ export default function StitchGallery() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/products", { cache: "no-store", signal: controller.signal })
+    fetchPublicProducts(controller.signal)
       .then(async (response) => {
         if (!response.ok) throw new Error("products unavailable");
         return (await response.json()) as ProductsPayload;

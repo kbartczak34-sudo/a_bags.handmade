@@ -26,12 +26,27 @@ export default function DesignStudio(){
       if(!el){el=document.createElement("div");el.dataset.designStudio="true";actions.insertAdjacentElement("afterend",el);}
       setMount(el);
     };
-    attach();const observer=new MutationObserver(attach);observer.observe(document.body,{childList:true,subtree:true});
-    return()=>{observer.disconnect();document.querySelector("[data-design-studio]")?.remove();};
+    let frame=0;
+    attach();
+    const observer=new MutationObserver(()=>{
+      if(frame)return;
+      frame=window.requestAnimationFrame(()=>{frame=0;attach();});
+    });
+    observer.observe(document.body,{childList:true,subtree:true});
+    return()=>{observer.disconnect();if(frame)window.cancelAnimationFrame(frame);document.querySelector("[data-design-studio]")?.remove();};
   },[]);
   async function post(data:unknown){
-    const res=await fetch("/api/configurator/projects",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
-    const result=await res.json();
+    const controller=new AbortController();
+    const timer=window.setTimeout(()=>controller.abort(),20000);
+    let res:Response;
+    let result;
+    try{
+      res=await fetch("/api/configurator/projects",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data),signal:controller.signal});
+      result=await res.json();
+    }catch(error){
+      if(controller.signal.aborted)throw new Error("Serwer nie odpowiedział na czas. Zapis mógł zostać wykonany; nie ponawiaj zgłoszenia automatycznie.");
+      throw error;
+    }finally{window.clearTimeout(timer);}
     if(!res.ok)throw new Error(result.error||"Nie udało się zapisać.");
     return result;
   }

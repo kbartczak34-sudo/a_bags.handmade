@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchPublicProducts } from "./public-products-client";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -125,7 +126,7 @@ export default function BagBuilderCheckoutHandoff() {
         if (!response.ok || !payload.settings) throw new Error(payload.error || "Nie udało się wczytać ustawień sprzedaży.");
         return payload.settings;
       }),
-      fetch("/api/products", { cache: "no-store", signal: controller.signal }).then(async (response) => {
+      fetchPublicProducts(controller.signal).then(async (response) => {
         const payload = await response.json() as { products?: CatalogBase[] };
         if (!response.ok || !Array.isArray(payload.products)) return [];
         return payload.products;

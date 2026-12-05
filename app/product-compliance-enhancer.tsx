@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchPublicProducts } from "./public-products-client";
 import { useEffect, useState } from "react";
 
 type ProductCompliance = {
@@ -154,7 +155,7 @@ export default function ProductComplianceEnhancer() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      fetch("/api/products", { cache: "no-store" }).then(async (response) => {
+      fetchPublicProducts().then(async (response) => {
         if (!response.ok) throw new Error("products unavailable");
         const data = await response.json();
         return Array.isArray(data.products) ? (data.products as ProductCompliance[]) : [];
