@@ -33,6 +33,13 @@ export default function DesignStudioManager(){
   const [rows,setRows]=useState<Inquiry[]>([]);
   const [message,setMessage]=useState("Ładowanie…");
   async function refresh(){try{const r=await fetch("/api/admin/design-studio",{cache:"no-store"});const p=await r.json();if(!r.ok)throw new Error(p.error);setRows(p.inquiries);setMessage(p.inquiries.length?"":"Brak zgłoszeń.");}catch(e){setMessage(e instanceof Error?e.message:"Błąd pobierania.");}}
-  useEffect(()=>{void refresh();},[]);
+  useEffect(()=>{
+    const controller=new AbortController();
+    fetch("/api/admin/design-studio",{cache:"no-store",signal:controller.signal})
+      .then(async r=>{const p=await r.json();if(!r.ok)throw new Error(p.error);return p.inquiries as Inquiry[];})
+      .then(items=>{if(!controller.signal.aborted){setRows(items);setMessage(items.length?"":"Brak zgłoszeń.");}})
+      .catch(e=>{if(!controller.signal.aborted)setMessage(e instanceof Error?e.message:"Błąd pobierania.");});
+    return ()=>controller.abort();
+  },[]);
   return <section><h2>Projekty 3D i indywidualne wyceny</h2><p>Zapytania klientów niezależne od płatności. Przed przyjęciem zamówienia potwierdź wykonalność, cenę i termin.</p><button type="button" onClick={()=>void refresh()}>Odśwież</button><p role="status">{message}</p>{rows.map(row=><Row key={row.id} row={row} onRefresh={()=>void refresh()}/>)}</section>;
 }
