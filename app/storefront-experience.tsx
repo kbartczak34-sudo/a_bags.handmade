@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePublicContact, whatsappHref } from "./public-contact";
 
+import { quizSteps, rankQuizProducts } from "../lib/quiz-recommendations";
+
 type ExperienceProduct = {
   id: string;
   name: string;
@@ -32,22 +34,6 @@ const money = new Intl.NumberFormat("pl-PL", {
 
 function productWhatsAppMessage(product: ExperienceProduct) {
   return `Dzień dobry! Interesuje mnie ${product.name} (${money.format(product.price)}). Czy mogę prosić o potwierdzenie dostępności i terminu realizacji?`;
-}
-
-function scoreProduct(product: ExperienceProduct, answers: string[]) {
-  const haystack = `${product.name} ${product.detail} ${product.stitchType}`.toLowerCase();
-  let score = 0;
-  for (const answer of answers) {
-    if (answer === "romantic" && /(róż|rose|lila|fiolet|pastel)/.test(haystack)) score += 4;
-    if (answer === "natural" && /(beż|natural|piask|krem|sand)/.test(haystack)) score += 4;
-    if (answer === "statement" && /(frędzl|fiolet|lila|wyraz)/.test(haystack)) score += 3;
-    if (answer === "classic" && /(klasy|natural|beż|prosty)/.test(haystack)) score += 3;
-    if (answer === "soft" && /(róż|pudrow|pastel|delikat)/.test(haystack)) score += 3;
-    if (answer === "everyday" && /(klasy|natural|ręcznie|plecion)/.test(haystack)) score += 2;
-    if (answer === "occasion" && /(frędzl|rose|lila|fiolet)/.test(haystack)) score += 2;
-    if (answer === "gift") score += product.imageUrl ? 2 : 1;
-  }
-  return score;
 }
 
 function ProductThumb({ product }: { product: ExperienceProduct }) {
@@ -86,7 +72,7 @@ export default function StorefrontExperience() {
       .then((items) => setProducts(items))
       .catch(() => {
         if (!controller.signal.aborted) setProducts([]);
-      });
+      }).finally(() => { if (!controller.signal.aborted) setProductsPending(false); });
     return () => controller.abort();
   }, []);
 
@@ -255,10 +241,8 @@ export default function StorefrontExperience() {
     [products, wishlist],
   );
 
-  const quizResult = useMemo(() => {
-    if (quizAnswers.length < 3 || products.length === 0) return null;
-    return [...products].sort((a, b) => scoreProduct(b, quizAnswers) - scoreProduct(a, quizAnswers))[0] ?? null;
-  }, [products, quizAnswers]);
+  const quizResults = useMemo(() => rankQuizProducts(products, quizAnswers), [products, quizAnswers]);
+  const [productsPending, setProductsPending] = useState(true);
 
   const openProduct = (product: ExperienceProduct) => {
     setModal(null);
@@ -317,7 +301,7 @@ export default function StorefrontExperience() {
           <p>Odkrywaj kolekcję bardziej osobiście — przez rekomendację, własną konfigurację albo listę ulubionych modeli.</p>
         </div>
         <div className="abags-experience-actions">
-          <button type="button" onClick={startQuiz}><span>01</span><strong>Znajdź swoją A-Bags</strong><small>3 krótkie pytania i rekomendacja modelu</small></button>
+          <button type="button" onClick={startQuiz}><span>01</span><strong>Znajdź swoją A-Bags</strong><small>3 krótkie pytania i wybór modeli</small></button>
           <button type="button" onClick={startConfigurator}><span>02</span><strong>Stwórz własną torebkę</strong><small>Model, kolor, splot, uchwyty i detal</small></button>
           <button type="button" onClick={() => setModal("wishlist")}><span>03</span><strong>Moje ulubione ♡</strong><small>{wishlist.length ? `${wishlist.length} zapisanych modeli` : "Zapisuj modele bez zakładania konta"}</small></button>
         </div>
@@ -370,10 +354,25 @@ export default function StorefrontExperience() {
 
           {modal === "quiz" && <>
             <p className="eyebrow">Personal shopper · {Math.min(quizStep + 1, 3)}/3</p><h2>Znajdź swoją A-Bags</h2>
-            {quizStep === 0 && <div className="abags-choice-grid"><button type="button" onClick={() => answerQuiz("romantic")}><strong>Pastele i romantyczny klimat</strong><small>Róż, lila, delikatne akcenty</small></button><button type="button" onClick={() => answerQuiz("natural")}><strong>Naturalnie i ponadczasowo</strong><small>Beże, kremy, spokojna paleta</small></button><button type="button" onClick={() => answerQuiz("statement")}><strong>Lubię mocniejszy akcent</strong><small>Torebka ma przyciągać uwagę</small></button></div>}
-            {quizStep === 1 && <div className="abags-choice-grid"><button type="button" onClick={() => answerQuiz("everyday")}><strong>Na co dzień</strong><small>Uniwersalny model do wielu stylizacji</small></button><button type="button" onClick={() => answerQuiz("occasion")}><strong>Na wyjątkowe wyjścia</strong><small>Bardziej dekoracyjny charakter</small></button><button type="button" onClick={() => answerQuiz("gift")}><strong>Na prezent</strong><small>Chcę model z efektem „wow”</small></button></div>}
-            {quizStep === 2 && <div className="abags-choice-grid"><button type="button" onClick={() => answerQuiz("soft")}><strong>Subtelna</strong><small>Miękka, kobieca estetyka</small></button><button type="button" onClick={() => answerQuiz("classic")}><strong>Klasyczna</strong><small>Prostota i ponadczasowość</small></button><button type="button" onClick={() => answerQuiz("statement")}><strong>Wyrazista</strong><small>Detal ma grać pierwszą rolę</small></button></div>}
-            {quizStep >= 3 && quizResult && <div className="abags-quiz-result"><div><ProductThumb product={quizResult} /></div><section><span>Najlepsze dopasowanie</span><h3>{quizResult.name}</h3><p>{quizResult.detail}</p><strong>{money.format(quizResult.price)}</strong><button type="button" onClick={() => openProduct(quizResult)}>Zobacz rekomendowany model →</button><button type="button" className="is-secondary" onClick={startQuiz}>Powtórz quiz</button></section></div>}
+            {quizStep < quizSteps.length ? <>
+              <h3>{quizSteps[quizStep].question}</h3>
+              <div className="abags-choice-grid">{quizSteps[quizStep].choices.map(choice =>
+                <button key={choice.label} type="button" onClick={() => answerQuiz(choice.label)}>{choice.label}</button>
+              )}<button type="button" onClick={() => answerQuiz("")}>Bez preferencji</button></div>
+              {quizStep > 0 && <button className="abags-quiz-back" type="button" onClick={() => setQuizStep(quizStep - 1)}>Wstecz</button>}
+            </> : <>
+              <p role="status">{productsPending ? "Wczytuję modele…" : quizResults.length ? `Modele w Twoim zestawieniu: ${quizResults.length}` : "Nie ma teraz modeli do pokazania."}</p>
+              <button type="button" className="abags-quiz-back" onClick={startQuiz}>Zmień preferencje</button>
+              <div className="abags-quiz-cards">{quizResults.map(({product, matches, exact}) =>
+                <article key={product.id}>
+                  <button type="button" aria-label={`Zobacz model ${product.name}`} onClick={() => openProduct(product)}>
+                    <ProductThumb product={product}/><strong>{product.name}</strong><span>{money.format(product.price)}</span>
+                  </button>
+                  <small>{exact ? "Pełne dopasowanie" : matches.length ? "Częściowe dopasowanie" : quizAnswers.some(Boolean) ? "Inna propozycja" : "Z kolekcji Agaty"}</small>
+                  {matches.length > 0 && <p>{matches.join(" · ")}</p>}
+                </article>
+              )}</div>
+            </>}
           </>}
 
           {modal === "configurator" && <>
