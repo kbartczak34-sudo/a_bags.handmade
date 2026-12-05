@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
+import DesignStudio from "./design-studio";
 import {
   BAG_BUILDER_CONFIG_ORDER,
   isBagBuilderDraftConfigComplete,
@@ -311,5 +312,5 @@ export default function BagBuilderShareLink() {
     };
   }, []);
 
-  return null;
+  return <DesignStudio />;
 }

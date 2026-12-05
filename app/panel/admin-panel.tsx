@@ -8,6 +8,7 @@ import ProductComplianceManager from "./product-compliance-manager";
 import ReviewManager from "./review-manager";
 import SiteContentEditor from "./site-content-editor";
 import OrdersManager from "./orders-manager";
+import DesignStudioManager from "./design-studio-manager";
 import StoreStatus from "./store-status";
 import CustomerCasesManager from "./customer-cases-manager";
 import BusinessDashboard from "./business-dashboard";
@@ -31,6 +32,7 @@ type AdminTab =
   | "craft"
   | "compliance"
   | "reviews"
+  | "design-studio"
   | "orders"
   | "cases"
   | "contact";
@@ -103,6 +105,7 @@ export default function AdminPanel({ ownerName }: { ownerName: string }) {
         <button type="button" className={activeTab === "contact" ? "is-active" : ""} onClick={() => setActiveTab("contact")}>
           <span>11</span>Kontakt i social media
         </button>
+        <button type="button" className={activeTab === "design-studio" ? "is-active" : ""} onClick={() => setActiveTab("design-studio")}><span>12</span>Projekty 3D / wyceny</button>
       </nav>
 
       <div className="admin-tab-content">
@@ -115,6 +118,7 @@ export default function AdminPanel({ ownerName }: { ownerName: string }) {
         {activeTab === "compliance" && <ProductComplianceManager initialProductId={complianceProductId} />}
         {activeTab === "reviews" && <ReviewManager />}
         {activeTab === "orders" && <OrdersManager />}
+        {activeTab === "design-studio" && <DesignStudioManager />}
         {activeTab === "cases" && <CustomerCasesManager />}
         {activeTab === "contact" && <ContactSocialManager />}
       </div>
