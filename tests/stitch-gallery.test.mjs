@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
@@ -39,7 +40,8 @@ test("storefront gallery groups only products with explicit stitch metadata", as
     read("app/production-polish.css"),
   ]);
 
-  assert.match(gallery, /fetch\("\/api\/products"/);
+  assert.match(gallery, /fetchPublicProducts\(/);
+  assert.match(fs.readFileSync("app/public-products-client.ts", "utf8"), /fetch\("\/api\/products"/);
   assert.match(gallery, /product\.stitchType\?\.trim\(\)/);
   assert.match(gallery, /id="sploty"/);
   assert.match(gallery, /aria-pressed=\{activeStitch === stitch\}/);

@@ -15,7 +15,8 @@ test("Photo-True is mounted after the reference layout and guarded behind QA mod
 });
 
 test("model picker is driven by current real store products and prefers canonical Exact Live references when available", () => {
-  assert.match(component, /fetch\("\/api\/products"/);
+  assert.match(component, /fetchPublicProducts\(/);
+  assert.match(fs.readFileSync("app/public-products-client.ts", "utf8"), /fetch\("\/api\/products"/);
   assert.match(component, /filter\(\(product\) => Boolean\(product\.imageUrl\) && Boolean\(photoReferenceForImage\(product\.imageUrl\)\)\)/);
   assert.match(component, /EXACT_ATELIER_LIBRARY/);
   assert.match(component, /photoReferenceForImage/);
