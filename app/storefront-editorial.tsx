@@ -32,16 +32,6 @@ export function EditorialAtelier({products, content}: {products:CatalogProduct[]
   </section>;
 }
 
-export function EditorialDetails({products}: {products:CatalogProduct[]}) {
-  const models=products.filter(product=>product.imageUrl).slice(0,3);
-  function openProduct(id:string) {
-    window.dispatchEvent(new Event("abags:reveal-product"));
-    window.setTimeout(()=>document.querySelector<HTMLElement>(`.product-card[data-abags-product-id="${CSS.escape(id)}"] .product-preview-trigger`)?.click(),150);
-  }
-  if(!models.length)return null;
-  return <section className="ab-section ab-details" id="detale"><div className="ab-section-top"><div><p className="ab-eyebrow">Galeria detali</p><h2>Poznaj nasze sploty.</h2></div><p className="ab-section-intro">Zobacz, jak różne rodzaje splotów nadają torebkom własny rytm, fakturę i charakter. Otwórz zdjęcie i przyjrzyj się detalom w powiększeniu.</p></div><div className="ab-detail-grid">{models.map((product,index)=><button type="button" className="ab-detail-tile" key={product.id} onClick={()=>openProduct(product.id)}><div><img src={product.imageUrl!} alt={product.name} loading="lazy"/><span><Icon name="zoom"/></span></div><h3>{["Rytm oczek","Kolor i faktura","Miękkie linie"][index]}</h3><p>{product.name}</p></button>)}</div></section>;
-}
-
 export function EditorialHelp({content}: {content:SiteContent}) {
   return <section className="ab-help" id="poradnik" aria-labelledby="abags-guide-heading"><div className="ab-help-copy"><p className="ab-eyebrow">Wybieraj z przyjemnością</p><h2>Ta jedna, która<br/><em>pasuje do Ciebie.</em></h2><p>Kolor, fason, budżet — wystarczą trzy wskazówki. Znajdziemy modele z naszej kolekcji, którym warto przyjrzeć się bliżej.</p><button type="button" className="ab-button" onClick={()=>openShopping("quiz")}><Icon name="sparkles" size={18}/>Znajdź swoją torebkę</button><a className="ab-text-button" href={`mailto:${content.contact.email}`}>Wolę porozmawiać z pracownią</a></div><div className="ab-faq"><h3 id="abags-guide-heading">Dobrze wiedzieć</h3>{[["Dostawa",content.shopping.delivery],["Pielęgnacja",content.shopping.care],[content.shopping.faqQuestion,content.shopping.faqAnswer]].map(([question,answer])=><details key={question}><summary>{question}<Icon name="plus" size={18}/></summary><p>{answer}</p></details>)}</div></section>;
 }

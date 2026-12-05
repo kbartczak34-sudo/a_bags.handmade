@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { openLoupe } from "./atelier-loupe";
+
 type PreviewProduct = {
+  id: string;
   name: string;
   detail: string;
   price: string;
@@ -29,6 +32,7 @@ function readProduct(card: HTMLElement): PreviewProduct | null {
     imageAlt: image?.alt || name,
     number,
     sourceCard: card,
+    id: card.dataset.abagsProductId || "",
   };
 }
 
@@ -181,6 +185,7 @@ export default function ProductPreviewEnhancer() {
               <div className="abags-preview-actions">
                 <button className="abags-preview-add" type="button" onClick={addToCart}>Dodaj do koszyka</button>
                 <button className="abags-preview-cart" type="button" onClick={openCart}>Przejdź do koszyka</button>
+                {product.imageUrl && product.id && <button className="abags-preview-cart" type="button" onClick={() => { setProduct(null); openLoupe(product.id); }}>Obejrzyj splot pod lupą</button>}
               </div>
               <button className="abags-preview-return" type="button" onClick={closePreview}>← Wróć do katalogu produktów</button>
               <p className="abags-preview-note">W koszyku sprawdzisz dostępne opcje zakupu i kontaktu z pracownią.</p>

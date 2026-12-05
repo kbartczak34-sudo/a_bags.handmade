@@ -10,7 +10,8 @@ import {
 } from "react";
 import Script from "next/script";
 import {Icon} from "./storefront-icons";
-import {EditorialAtelier,EditorialDetails,EditorialHelp,openShopping} from "./storefront-editorial";
+import {EditorialAtelier,EditorialHelp,openShopping} from "./storefront-editorial";
+import AtelierLoupe from "./atelier-loupe";
 import { getCatalogColor, normalizeCatalogSearch } from "../lib/storefront-catalog";
 import { standardShippingAmount, type CatalogProduct } from "../lib/catalog";
 import { productComplianceComplete } from "../lib/product-compliance";
@@ -518,7 +519,7 @@ export default function Home() {
         </div>
       </section>
 
-      <div className="ab-values"><span><Icon name="thread"/>Ręcznie szydełkowane</span><span><Icon name="heart"/>Tworzone przez Agatę</span><span><Icon name="sparkles"/>Kolor i detale po Twojemu</span><span><Icon name="truck"/>Dostawa w Polsce</span></div>
+      <div className="ab-values"><span><Icon name="thread"/>Ręcznie szydełkowane</span><span><Icon name="heart"/>Tworzone przez Agatę</span><span><Icon name="sparkles"/>{products.some(product => product.imageUrl) ? <a className="craft-loupe-entry" href="#detale">Obejrzyj splot pod lupą</a> : "Kolor i detale po Twojemu"}</span><span><Icon name="truck"/>Dostawa w Polsce</span></div>
       <section className="collection ab-section ab-collection" id="kolekcja">
         <div className="section-heading ab-section-top">
           <div>
@@ -604,7 +605,7 @@ export default function Home() {
         </section>
       )}
       {shopping.visible && <EditorialAtelier products={products} content={siteContent}/>}
-      <EditorialDetails products={products}/>
+      <AtelierLoupe products={products} email={siteContent.contact.email}/>
 
       {siteContent.story.visible && (
         <section className="story ab-story" id="historia">

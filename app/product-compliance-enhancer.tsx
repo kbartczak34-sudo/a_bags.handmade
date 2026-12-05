@@ -134,10 +134,7 @@ function enhancePreview(products: ProductCompliance[], status: LegalStatus) {
     dialog.querySelector(".abags-preview-availability span"),
     "Dostępność może być ograniczona ze względu na ręczny proces wykonania.",
   );
-  setTextIfChanged(
-    dialog.querySelector(".abags-preview-note"),
-    "Produkt handmade · bezpieczna płatność Stripe · wysyłka lub odbiór osobisty",
-  );
+
 
   if (!dialog.querySelector(`[data-product-compliance='${CSS.escape(product.id)}']`)) {
     const copy = dialog.querySelector<HTMLElement>(".abags-preview-copy");
