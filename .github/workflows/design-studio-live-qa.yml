@@ -1,0 +1,20 @@
+name: Design Studio LIVE acceptance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/design-studio-live-qa.yml'
+      - 'scripts/smoke-design-studio.mjs'
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Check production project persistence and authorization
+        run: node scripts/smoke-design-studio.mjs
