@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchPublicProducts } from "./public-products-client";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { EXACT_ATELIER_LIBRARY } from "../lib/exact-customizer-library";
@@ -60,7 +61,7 @@ export default function BagBuilderPhotoTrue() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/products", { cache: "no-store", signal: controller.signal })
+    fetchPublicProducts(controller.signal)
       .then(async (response) => { const payload = await response.json() as { products?: Product[] }; if (!response.ok || !Array.isArray(payload.products)) throw new Error("Nie udało się wczytać modeli A-Bags."); return payload.products.filter((product) => Boolean(product.imageUrl) && Boolean(photoReferenceForImage(product.imageUrl))); })
       .then((items) => { setProducts(items); let saved = ""; try { saved = window.localStorage.getItem(STORAGE_KEY) || ""; } catch {} const initial = items.some((item) => item.id === saved) ? saved : items[0]?.id || ""; setSelectedId((current) => current || initial); })
       .catch(() => setProducts([]));

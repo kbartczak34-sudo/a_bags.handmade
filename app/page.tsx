@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchPublicProducts } from "./public-products-client";
 import {
   type CSSProperties,
   FormEvent,
@@ -143,7 +144,7 @@ export default function Home() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/products", { cache: "no-store" })
+    fetchPublicProducts()
       .then(async (response) => {
         const data = await response.json();
         if (!response.ok || !Array.isArray(data.products)) {
