@@ -78,23 +78,39 @@ const ABAGS_CUSTOMIZER_RUNTIME_BUILD = "fidelity3d-2026-11-06-hinged-flaps-mobil
 export default function ExactLiveCustomizer() {
   useEffect(() => {
     document.documentElement.dataset.abagsCustomizerRuntimeBuild = ABAGS_CUSTOMIZER_RUNTIME_BUILD;
+    // Reading viewport media state can flush pending style/layout. Keep that
+    // work out of catalog hydration, cart updates and other storefront changes.
+    let dialog: HTMLElement | null = null;
+    const handsetViewport = window.matchMedia(
+      "(max-width: 1100px) and (pointer: coarse), (max-width: 1100px) and (hover: none)",
+    );
     const syncMobileViewport = () => {
-      const touchDevice = window.matchMedia("(pointer: coarse)").matches || window.matchMedia("(hover: none)").matches;
-      const handsetViewport = window.innerWidth <= 1100;
-      document.querySelectorAll<HTMLElement>(".abags-vc-dialog.abags-vc-builder-active").forEach((dialog) => {
-        dialog.classList.toggle("abags-mobile-forced", touchDevice && handsetViewport);
-      });
+      if (!dialog?.classList.contains("abags-vc-builder-active")) return;
+      dialog.classList.toggle("abags-mobile-forced", handsetViewport.matches);
     };
-    syncMobileViewport();
-    const observer = new MutationObserver(syncMobileViewport);
-    observer.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener("resize", syncMobileViewport);
-    window.addEventListener("orientationchange", syncMobileViewport);
+    const dialogObserver = new MutationObserver(syncMobileViewport);
+    const bindDialog = () => {
+      const next = document.body.querySelector<HTMLElement>(
+        ":scope > .abags-vc-layer-root > .abags-vc-dialog",
+      );
+      if (next === dialog) return;
+      dialogObserver.disconnect();
+      dialog?.classList.remove("abags-mobile-forced");
+      dialog = next;
+      if (!dialog) return;
+      syncMobileViewport();
+      dialogObserver.observe(dialog, { attributes: true, attributeFilter: ["class"] });
+    };
+    const portalObserver = new MutationObserver(bindDialog);
+    // PersonalizationEntry portals the layer directly into body.
+    portalObserver.observe(document.body, { childList: true });
+    handsetViewport.addEventListener("change", syncMobileViewport);
+    bindDialog();
     return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", syncMobileViewport);
-      window.removeEventListener("orientationchange", syncMobileViewport);
-      document.querySelectorAll<HTMLElement>(".abags-mobile-forced").forEach((dialog) => dialog.classList.remove("abags-mobile-forced"));
+      portalObserver.disconnect();
+      dialogObserver.disconnect();
+      handsetViewport.removeEventListener("change", syncMobileViewport);
+      dialog?.classList.remove("abags-mobile-forced");
     };
   }, []);
 
