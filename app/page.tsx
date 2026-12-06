@@ -24,6 +24,13 @@ import {
   type SiteContentPayload,
 } from "../lib/site-content-shared";
 
+const defaultHeroImageUrl = "/images/limitowana-kolekcja.jpg";
+const defaultHeroSrcSet = [480, 768, 1024, 1536]
+  .map((width) => `/images/limitowana-kolekcja-${width}.webp ${width}w`)
+  .join(", ");
+// The square source fills the taller side of the crop on tablet/desktop.
+const defaultHeroSizes = "(max-width: 600px) calc(100vw - 32px), (max-width: 800px) 520px, (max-width: 1120px) 560px, max(630px, min(calc(52vw - 28px), 908px))";
+
 const priceFormatter = new Intl.NumberFormat("pl-PL", {
   style: "currency",
   currency: "PLN",
@@ -38,9 +45,8 @@ type StorefrontReview = {
 
 export default function Home() {
   const [siteContent, setSiteContent] = useState(defaultSiteContent);
-  const [heroImageUrl, setHeroImageUrl] = useState(
-    "/images/limitowana-kolekcja.jpg",
-  );
+  const [heroImageUrl, setHeroImageUrl] = useState(defaultHeroImageUrl);
+  const usesDefaultHero = heroImageUrl === defaultHeroImageUrl;
   const [products, setProducts] = useState<CatalogProduct[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState("");
@@ -535,6 +541,8 @@ export default function Home() {
         <div className="hero-art ab-hero-art">
           <img
             className="hero-product-photo"
+            sizes={usesDefaultHero ? defaultHeroSizes : undefined}
+            srcSet={usesDefaultHero ? defaultHeroSrcSet : undefined}
             src={heroImageUrl}
             alt={siteContent.hero.imageAlt}
             fetchPriority="high"
