@@ -31,8 +31,8 @@ export const AGATA_BUILDER_CONSTRUCTION_COMPATIBILITY = {
   },
   bucket: {
     handles: ["none"],
-    flaps: ["none", "leather-black", "suede-burgundy"],
-    straps: ["none", "leather"],
+    flaps: ["none", "leather-black", "suede-burgundy", "crochet"],
+    straps: ["none", "leather", "woven-striped"],
     accents: ["none", "tassel"],
   },
   satchel: {

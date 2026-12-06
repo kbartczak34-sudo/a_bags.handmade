@@ -12,6 +12,9 @@ export const ABAGS_YARN_PALETTES = [
   { color: "#D58FAA", id: "rose-cream", label: "Róż ombré", mode: "smooth",
     colors: ["#BF0866", "#DB267F", "#E88DB7", "#EDC8D3", "#F1EADD"], edges: [.25, .50, .75, 1],
     swatch: "linear-gradient(0deg,#BF0866,#DB267F 25%,#E88DB7 50%,#EDC8D3 75%,#F1EADD)" },
+  { color: "#F29B36", id: "tramonto-fiorito", label: "Słoneczny gradient", mode: "smooth",
+    colors: ["#D21067", "#F3474B", "#F68A29", "#F5C840", "#C9D461"], edges: [.24, .50, .76, 1],
+    swatch: "linear-gradient(0deg,#D21067,#F3474B 24%,#F68A29 50%,#F5C840 76%,#C9D461)" },
 ] as const;
 
 // The mini is a different photographed construction from the wooden-handle

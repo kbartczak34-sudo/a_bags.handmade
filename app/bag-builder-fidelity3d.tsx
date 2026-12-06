@@ -2102,7 +2102,7 @@ void main(){
 // Generate both smooth dye transitions and distinct pastel bands from the
 // same palette data used by the swatches and SVG fallback.
 const REFERENCE_YARN_RAMPS = [...ABAGS_YARN_PALETTES, ABAGS_PASTEL_MINI_YARN_PALETTE].map(palette => {
-  const id = palette.id === "pastel-mini-columns" ? 6 : palette.color === "#88583F" ? 2 : palette.color === "#D58FAA" ? 3 : palette.color === "#BA9ECF" ? 4 : 5;
+  const id = palette.id === "pastel-mini-columns" ? 6 : palette.color === "#88583F" ? 2 : palette.color === "#D58FAA" ? 3 : palette.color === "#BA9ECF" ? 4 : palette.id === "tramonto-fiorito" ? 7 : 5;
   const rgb = (color: string) => `vec3(${Array.from(hex(color)).map(n => n.toFixed(6)).join(",")})`;
   let code = `if(uYarnOmbre>${id - .5}&&uYarnOmbre<${id + .5}){dyed=${rgb(palette.colors[0])};`;
   for (let i = 1; i < palette.colors.length; i++) {
@@ -2652,7 +2652,7 @@ function fidelityAccessoryAnchor(config: Config): YarnPoint | null {
     const x = -spec.rx * .40, y = spec.bodyY + spec.ry * .52;
     return [x, y, ornamentSurfaceZ(config, x, y, .018)];
   }
-  if (config.accent === "tassel" && getAbagsCrochetFlapTone(config)) {
+  if (config.accent === "tassel" && (getAbagsCrochetFlapTone(config) || (config.flap === "crochet" && getAbagsReferenceModel(config)?.id === "ambra-solare"))) {
     const tip = closedFlapSurface(family, true).contour.reduce((a,b)=>b[1] < a[1] ? b : a);
     return [tip[0], tip[1], ornamentSurfaceZ(config, tip[0], tip[1], .018)];
   }
@@ -2889,7 +2889,7 @@ function makeOrnamentGeometry(config: Config) {
   const bead = (target: FabricMesh, at: YarnPoint, size: YarnPoint) => appendOrnamentMesh(target, makeEllipsoid(1, 1, 1, 10, 14), matrix(at, size));
   if (config.accent === "tassel") {
     const metal = part("metal", 4), cord = part("cord", 7);
-    const fanFringe = Boolean(getAbagsCrochetFlapTone(config));
+    const fanFringe = Boolean(getAbagsCrochetFlapTone(config)) || (config.flap === "crochet" && getAbagsReferenceModel(config)?.id === "ambra-solare");
     const fringePoint = ([x,y,z]: YarnPoint) => {
       const t = clamp((-y-.115)/.70,0,1);
       return point(x*(fanFringe ? .75+2.75*t : 1),y,z,.011);
@@ -2975,7 +2975,7 @@ function ensureOrnamentMeshes(renderer: Renderer, config: Config) {
     ? `${getAbagsWoodHandleShape(config)}:${reference?.woodCrown ?? DEFAULT_WOOD_CROWN}:${reference?.ribbon?.woodTie ?? -.16}` : "none";
   const key = [config.family, config.accent, woodTie, flapConstruction,
     config.accent === "bow" ? reference?.id ?? "custom" : "",
-    config.accent === "tassel" && getAbagsCrochetFlapTone(config) ? "flap-tip" : "side"].join("|");
+    config.accent === "tassel" && (getAbagsCrochetFlapTone(config) || (config.flap === "crochet" && reference?.id === "ambra-solare")) ? "flap-tip" : "side"].join("|");
   if (renderer.ornamentKey === key) return;
   for (const part of renderer.ornamentParts ?? []) {
     const mesh = renderer.meshes[part.name];
@@ -3316,7 +3316,7 @@ function makeCrescentFlapDetails(stitch: Stitch) {
 }
 
 function makeReferenceConstruction(config: Config) {
-  const family = config.family as "tall-tote" | "shoulder" | "crescent", spec = ABAGS_FIDELITY_V4_FAMILY_SPECS[family];
+  const family = config.family as Exclude<Family, "">, spec = ABAGS_FIDELITY_V4_FAMILY_SPECS[family];
   const model = getAbagsReferenceModel(config);
   const empty = (): FabricMesh => ({positions:[],normals:[],uvs:[],indices:[]});
   const metal = empty(), engraving = empty(), zipper = empty(), fabric = empty(), cord = empty();
@@ -3332,6 +3332,20 @@ function makeReferenceConstruction(config: Config) {
   appendOrnamentMesh(engraving,badge.engraving,badgePose);
   const badgeBacking = empty();
   if (family === "crescent") plate(badgeBacking, .329, .108, [0, badgeY, badgeZ - .006], .014);
+  const caffeSeams = empty();
+  if (model?.id === "caffe-dorato" && config.flap === "leather-cognac") {
+    const surface = closedFlapSurface("satchel", false);
+    for (const [x0, y0, x1, y1] of [[-.67,.63,.36,.19],[-.40,.17,.55,.65],[.28,.67,.67,.43]]) {
+      for (let i = 0; i < 32; i++) {
+        const points = [i / 32, (i + .56) / 32].map((t): YarnPoint | null => {
+          const x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+          const hit = surface.sample(x, y);
+          return hit ? [x, y, hit.z + .003] : null;
+        });
+        if (points[0] && points[1]) tube(caffeSeams, [points[0], points[1]], .0018);
+      }
+    }
+  }
   if(family === "shoulder"){
     const top = Math.max(...openingPath(family).map(p=>p[1]))+.008;
     plate(fabric,spec.rx*1.78,depthAt(family,spec.ry)*.94,[0,top-.006,0],.009,[-Math.PI/2,0,0]);
@@ -3351,6 +3365,7 @@ function makeReferenceConstruction(config: Config) {
   return [
     {name:"reference-metal",tone:"metal" as const,mesh:metal},
     {name:"reference-engraving",tone:"engraving" as const,mesh:engraving},
+    ...(caffeSeams.indices.length ? [{ name: "caffe-diagonal-seams", tone: "thread" as const, mesh: caffeSeams, motion: "flap" as const }] : []),
     ...(family === "crescent" ? [
       { name: "crescent-badge-backing", tone: "recess" as const, mesh: badgeBacking },
       ...(config.flap === "leather-cream" ? makeCrescentFlapDetails(config.stitch) : []),
@@ -3365,9 +3380,9 @@ function makeReferenceConstruction(config: Config) {
 
 function ensureReferenceConstruction(renderer: Renderer, config: Config) {
   const family = config.family;
-  const active = family === "tall-tote" || family === "shoulder" || family === "crescent";
   const reference = getAbagsReferenceModel(config);
-  const key = active ? family+":"+(reference?.id??"custom")+(family === "crescent" ? ":" + config.flap + (config.stitch === "radial-braid" ? ":braid" : "") : "") : "none";
+  const active = family === "tall-tote" || family === "shoulder" || family === "crescent" || reference?.id === "ambra-solare" || reference?.id === "caffe-dorato";
+  const key = active ? family+":"+(reference?.id??"custom")+(family === "crescent" || reference?.id === "caffe-dorato" ? ":" + config.flap + (config.stitch === "radial-braid" ? ":braid" : "") : "") : "none";
   if(renderer.referenceKey===key)return;
   for(const part of renderer.referenceParts??[]){
     const mesh=renderer.meshes[part.name];
@@ -3375,7 +3390,7 @@ function ensureReferenceConstruction(renderer: Renderer, config: Config) {
     delete renderer.meshes[part.name];
   }
   renderer.referenceParts=[];renderer.referenceTriangles=0;renderer.referenceKey=key;
-  if(!active)return;
+  if(!active || !family)return;
   if(!renderer.meshes[family]){
     renderer.meshes[family]=createMesh(renderer.gl,makeVariableDepthBody(family));
     renderer.meshes[family+"Interior"]=createMesh(renderer.gl,makeOpeningInterior(family));
@@ -3765,13 +3780,18 @@ function draw(renderer: Renderer, canvas: HTMLCanvasElement, config: Config, rot
   const fittedZoom = zoom * (renderFamily === "tall-tote" || renderFamily === "crescent" ? .86 : 1) * (1 - .16 * lift);
   const root = multiply(scale(fittedZoom, fittedZoom, fittedZoom), multiply(rotX(rotation.x + .56 * lift), rotY(rotation.y)));
   const swing = lift > 0 ? flapSwing(renderFamily, lift) : null;
-  const flapModel = swing ? multiply(root, swing) : root;
+  const reference = getAbagsReferenceModel(config);
+  const caffe = reference?.id === "caffe-dorato";
+  const ambraFlap = reference?.id === "ambra-solare" && config.flap === "crochet";
+  const flapPose = swing ? multiply(root, swing) : root;
+  const flapModel = ambraFlap ? multiply(flapPose, scale(.47, 1, 1)) : flapPose;
   if (renderFamily === "satchel") ensureCognacConstruction(renderer);
   const yarnPalettes: Record<string, number> = {
     "#C7652F": 1, // miedziany ombré
     "#88583F": 2, // brąz ombré z referencji Agaty
     "#D58FAA": 3, // róż ombré z referencji Agaty
     "#BA9ECF": 4, // pastel wielokolorowy
+    "#F29B36": 7, // fuksja, pomarańcz, żółć i limonka
     "#0E9AA7": 5, // zieleń, turkus i niebieski
   };
   renderer.ombrePalette = yarnPalettes[config.color] ?? 0;
@@ -3784,7 +3804,6 @@ function draw(renderer: Renderer, canvas: HTMLCanvasElement, config: Config, rot
   const gradient = yarnGradientFrame(renderFamily, root, verticalBands);
   gl.uniform3fv(uniforms.yarnGradientAxis, gradient.axis);
   gl.uniform2f(uniforms.yarnGradientRange, gradient.min, gradient.max);
-  const reference = getAbagsReferenceModel(config);
   const textiles = renderer.printedTextiles;
   const textileProfile = getAbagsPrintedTextileProfile(config, reference?.fabric);
   requestAbagsPrintedTextiles(textiles, textileProfile, () => renderer.onTextileReady?.());
@@ -3916,7 +3935,7 @@ function draw(renderer: Renderer, canvas: HTMLCanvasElement, config: Config, rot
   }
 
   if (config.flap !== "none") {
-    const flapColor = getAbagsCrochetFlapTone(config) ?? (config.flap === "leather-cream" ? CRESCENT_LEATHER
+    const flapColor = (ambraFlap ? "#50311E" : caffe && config.flap === "leather-cognac" ? "#73553F" : null) ?? getAbagsCrochetFlapTone(config) ?? (config.flap === "leather-cream" ? CRESCENT_LEATHER
       : config.flap === "leather-black" ? "#242124" : config.flap === "leather-cognac" ? (renderFamily === "satchel" ? "#BC683B" : "#7c5034") : config.flap === "suede-burgundy" ? "#803248" : body);
     const crochet = config.flap === "crochet";
     const material = crochet ? 6 : config.flap === "suede-burgundy" ? 3 : 2;
@@ -3926,7 +3945,7 @@ function draw(renderer: Renderer, canvas: HTMLCanvasElement, config: Config, rot
       ensureCrochetFlapMesh(renderer, renderFamily, config.stitch || "classic");
       drawMesh(renderer, meshes.yarnFlap, flapModel, flapColor, 7, stitch, 0);
       if (meshes.yarnFlapFold) drawMesh(renderer, meshes.yarnFlapFold, flapModel, flapColor, 7, stitch, 0);
-      if (meshes.yarnFlapBinding) drawMesh(renderer, meshes.yarnFlapBinding, flapModel, verticalBands ? "#E8DDCC" : flapColor, verticalBands ? 7.1 : 7, stitch, 0);
+      if (meshes.yarnFlapBinding) drawMesh(renderer, meshes.yarnFlapBinding, flapModel, ambraFlap || verticalBands ? "#E8DDCC" : flapColor, verticalBands ? 7.1 : 7, stitch, 0);
     }
   }
 
@@ -3974,7 +3993,7 @@ function draw(renderer: Renderer, canvas: HTMLCanvasElement, config: Config, rot
   }
 
   if (renderFamily === "satchel") {
-    const colors: Record<CognacPart["tone"], string> = { leather: "#BC683B", edge: "#713B20", seam: "#E4BC8B", metal, recess: darken(metal, .32), engraving: hardwareEngravingColor(config.hardware) };
+    const colors: Record<CognacPart["tone"], string> = { leather: caffe ? "#73553F" : "#BC683B", edge: caffe ? "#4D372A" : "#713B20", seam: caffe ? "#AB8A6E" : "#E4BC8B", metal, recess: darken(metal, .32), engraving: hardwareEngravingColor(config.hardware) };
     const gripModel = braidedGrip && flapPhase > 0
       ? multiply(root, rotateAt(cognacHandlePoint(0), rotX(1.68 * clamp(flapPhase / release, 0, 1)))) : root;
     for (const part of renderer.cognacParts ?? []) {
@@ -3989,9 +4008,9 @@ function draw(renderer: Renderer, canvas: HTMLCanvasElement, config: Config, rot
   // The selected ornament uses the same depth buffer, lighting and camera as
   // the bag. The compatibility canvas is suppressed for this exact signature.
   ensureOrnamentMeshes(renderer, config);
-  const ornamentColors: Record<OrnamentTone, string> = { cord: getAbagsCrochetFlapTone(config) ?? body, metal, scarf: reference?.fabricBase ?? "#E9C5CB", hem: reference?.fabricEdge ?? "#777C72", knot: reference?.ribbon?.knotTone ?? reference?.fabricEdge ?? "#777C72", rose: "#B86F82", lilac: "#8E7DB8", teal: "#4F9B9B" };
+  const ornamentColors: Record<OrnamentTone, string> = { cord: ambraFlap ? "#E8DDCC" : getAbagsCrochetFlapTone(config) ?? body, metal, scarf: reference?.fabricBase ?? "#E9C5CB", hem: reference?.fabricEdge ?? "#777C72", knot: reference?.ribbon?.knotTone ?? reference?.fabricEdge ?? "#777C72", rose: "#B86F82", lilac: "#8E7DB8", teal: "#4F9B9B" };
   const accessoryAnchor = fidelityAccessoryAnchor(config);
-  const raisedAnchor = swing && accessoryAnchor && config.accent === "tassel" && getAbagsCrochetFlapTone(config)
+  const raisedAnchor = swing && accessoryAnchor && config.accent === "tassel" && (ambraFlap || getAbagsCrochetFlapTone(config))
     ? transformBagPoint(swing, accessoryAnchor) : accessoryAnchor;
   // A flap-mounted tassel follows the clasp but hangs towards the ground.
   const fringeOffset = raisedAnchor && accessoryAnchor && raisedAnchor !== accessoryAnchor
@@ -4013,6 +4032,7 @@ function draw(renderer: Renderer, canvas: HTMLCanvasElement, config: Config, rot
     drawMesh(renderer, meshes.sphere, multiply(root, matrix([post[0], post[1], z + .004], [.029, .027, .035])), metal, 4, 0);
   }
   for (const part of renderer.referenceParts ?? []) {
+    if (caffe && (part.name === "reference-metal" || part.name === "reference-engraving")) continue;
     const [color, material] = referenceFinish[part.tone];
     drawMesh(renderer, meshes[part.name], part.motion === "flap" ? flapModel : part.motion === "turn-lock" ? turnBarModel : root, color, material, stitch, 0);
   }

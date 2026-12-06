@@ -57,6 +57,7 @@ const FAMILIES: Option<Family>[] = [
 ];
 
 const COLORS: Option<string>[] = [
+  { value: "#F29B36", label: "Słoneczny gradient", swatch: "linear-gradient(0deg,#D21067,#F68A29,#C9D461)" },
   { value: "#0E9AA7", label: "Zieleń · turkus · niebieski", swatch: "linear-gradient(0deg,#193BA5,#24AA99,#B2C63F)" },
   { value: "#C7652F", label: "Miedziany ombré", swatch: "linear-gradient(0deg,#422921,#A74828 55%,#D7752E)" },
   { value: "#88583F", label: "Brąz ombré", swatch: "linear-gradient(0deg,#38201A,#815640 55%,#C19672)" },
@@ -224,16 +225,17 @@ function FamilyChoices({ config, onFamily, onModel }: {
   config: BagBuilderConfig; onFamily: (family: Family) => void; onModel: (id: string) => void;
 }) {
   const selected = getAbagsReferenceModel(config);
-  return <fieldset className="abags-builder-group" data-abags-reference-models="true">
-    <legend><span>01</span>Fason</legend>
-    <div className="abags-builder-options">
-      {ABAGS_REFERENCE_MODELS.map(model => <button key={model.id} type="button"
+  const renderModel = (model: (typeof ABAGS_REFERENCE_MODELS)[number]) => <button key={model.id} type="button"
         className={selected?.id === model.id ? "is-active" : ""} aria-pressed={selected?.id === model.id}
         data-builder-key="family" data-builder-value={model.config.family} data-abags-photo-model={model.id}
         onClick={() => onModel(model.id)}>
         <span className="abags-builder-family-thumb" data-family={model.config.family} aria-hidden="true"><span /></span>
         <span className="abags-builder-option-copy"><strong>{model.label}</strong><small>{model.description}</small></span>
-      </button>)}
+      </button>;
+  return <fieldset className="abags-builder-group" data-abags-reference-models="true">
+    <legend><span>01</span>Fason</legend>
+    <div className="abags-builder-options">
+      {ABAGS_REFERENCE_MODELS.filter(model => !("collection" in model)).map(renderModel)}
       {FAMILIES.filter(option => option.value && option.value !== "tall-tote" && option.value !== "shoulder" && option.value !== "crescent").map(option => <button
         key={option.value} type="button" className={!selected && config.family === option.value ? "is-active" : ""}
         aria-pressed={!selected && config.family === option.value} data-builder-key="family" data-builder-value={option.value}
@@ -241,6 +243,7 @@ function FamilyChoices({ config, onFamily, onModel }: {
         <span className="abags-builder-family-thumb" data-family={option.value} aria-hidden="true"><span /></span>
         <span className="abags-builder-option-copy"><strong>{option.label}</strong><small>{option.description}</small></span>
       </button>)}
+      {ABAGS_REFERENCE_MODELS.filter(model => "collection" in model).map(renderModel)}
     </div>
   </fieldset>;
 }
@@ -387,7 +390,8 @@ export default function BagBuilderEngine() {
   const canCustomize = Boolean(config.family && config.color);
   const canSave = Boolean(config.family && config.color && config.stitch);
   const familyHandles = useMemo(() => config.family ? HANDLES.filter((item) => isAgataBuilderHandleSupported(config.family, item.value)) : HANDLES, [config.family]);
-  const familyFlaps = useMemo(() => (config.family ? FLAPS.filter((item) => isAgataBuilderConstructionSupported(config.family, "flaps", item.value)) : FLAPS).map(item => item.value === "crochet" && getAbagsCrochetFlapTone({ family: config.family, color: config.color, flap: "crochet" }) ? { ...item, label: "Szydełkowa czarna" } : item), [config.family, config.color]);
+  const selectedReference = getAbagsReferenceModel(config);
+  const familyFlaps = useMemo(() => (config.family ? FLAPS.filter((item) => isAgataBuilderConstructionSupported(config.family, "flaps", item.value)) : FLAPS).map(item => item.value === "crochet" && getAbagsCrochetFlapTone({ family: config.family, color: config.color, flap: "crochet" }) ? { ...item, label: "Szydełkowa czarna" } : item.value === "crochet" && selectedReference?.id === "ambra-solare" ? { ...item, label: "Czekoladowa z kremowym brzegiem" } : item.value === "leather-cognac" && selectedReference?.id === "caffe-dorato" ? { ...item, label: "Kawowa z przeszyciem" } : item), [config.family, config.color, selectedReference?.id]);
   const familyStraps = useMemo(() => config.family ? STRAPS.filter((item) => isAgataBuilderConstructionSupported(config.family, "straps", item.value)) : STRAPS, [config.family]);
   const familyAccents = useMemo(() => config.family ? ACCENTS.filter((item) => isAgataBuilderConstructionSupported(config.family, "accents", item.value)) : ACCENTS, [config.family]);
   const supportedFlap = config.family && isAgataBuilderConstructionSupported(config.family, "flaps", config.flap) ? config.flap : "none";

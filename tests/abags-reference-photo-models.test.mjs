@@ -32,7 +32,7 @@ function assertMesh(mesh, label) {
 }
 
 test("all supplied references create complete compatible projects that survive save and restore", () => {
-  assert.deepEqual(plain(models.map(model => model.sourceFile).sort()), ["1000019763.jpg","1000019645.jpg","1000019552.jpg","1000019407.png","1000019121.jpg","1000018863.jpg","1000021564.png"].sort());
+  assert.deepEqual(plain(models.map(model => model.sourceFile).sort()), ["1000019763.jpg","1000019645.jpg","1000019552.jpg","1000019407.png","1000019121.jpg","1000018863.jpg","1000021564.png","1000023025.webp","1000023028.webp","1000023036.webp"].sort());
   for (const model of models) {
     const config = reference.createAbagsReferenceModelConfig(model.id);
     const restored = JSON.parse(JSON.stringify(config));
@@ -236,7 +236,7 @@ test("printed strap adjusters follow the actual webbing frame and keep both slot
 });
 
 test("reference dye ramps and SVG fallback preserve cream tops and the four separate pastel bands", () => {
-  assert.equal(palettes.ABAGS_YARN_PALETTES.length,4);
+  assert.equal(palettes.ABAGS_YARN_PALETTES.length,5);
   for(const palette of palettes.ABAGS_YARN_PALETTES) {
     assert.ok(palette.colors.every(color=>/^#[A-F\d]{6}$/.test(color)));
     const stops=palettes.getAbagsYarnSvgStops(palette.color);
@@ -268,9 +268,15 @@ test("generated model thumbnails are labelled as 3D previews and real photograph
   for(const model of models) {
     if(model.referenceId) assert.ok(library.EXACT_ATELIER_LIBRARY.some(item=>item.id===model.referenceId),model.id);
     else if (model.imageKind === "photograph") {
-      const jpg = await readFile(new URL(`../public${model.image}`, import.meta.url));
-      assert.equal(jpg.readUInt16BE(0), 0xffd8);
-      assert.equal(jpg.readUInt16BE(jpg.length - 2), 0xffd9);
+      const photo = await readFile(new URL(`../public${model.image}`, import.meta.url));
+      if (model.image.endsWith(".webp")) {
+        assert.equal(photo.subarray(0, 4).toString(), "RIFF");
+        assert.equal(photo.subarray(8, 12).toString(), "WEBP");
+        assert.ok(photo.length < 65_000, `${model.id}: mobile thumbnail budget`);
+      } else {
+        assert.equal(photo.readUInt16BE(0), 0xffd8);
+        assert.equal(photo.readUInt16BE(photo.length - 2), 0xffd9);
+      }
     } else {
       const png=await readFile(new URL(`../public${model.image}`,import.meta.url));
       assert.equal(png.subarray(1,4).toString(),"PNG");
