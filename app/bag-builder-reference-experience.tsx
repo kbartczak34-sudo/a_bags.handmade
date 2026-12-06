@@ -60,6 +60,7 @@ const COLOR_LABELS: Record<string, string> = {
   "#D58FAA": "Róż ombré",
   "#BA9ECF": "Pastel wielokolorowy",
   "#0E9AA7": "Zieleń · turkus · niebieski",
+  "#F29B36": "Słoneczny gradient",
 };
 
 const PRESETS: Preset[] = [

@@ -9,6 +9,7 @@ type ReferenceModel = {
   /** Upper arch centreline radius fitted to the photograph, in renderer units. */
   woodCrown: number | null;
   config: BagBuilderProjectConfig;
+  collection?: "december";
 };
 
 export const ABAGS_MUSTARD_CRESCENT_PRESET = {
@@ -60,6 +61,22 @@ export const ABAGS_REFERENCE_MODELS = [
     ribbon: { span: .52, height: .30, tails: [1.39, 1.13], width: .169, tilt: -.06, woodTie: .50, knotTone: "#8B2550" },
     woodTone: "#4A2416", woodCrown: .48,
     config: { family: "tall-tote", color: "#D58FAA", stitch: "classic", flap: "none", handles: "wood-dark", strap: "woven-floral", hardware: "gold", accent: "bow" } },
+  { id: "caffe-dorato", label: "Caffè Dorato", collection: "december", description: "Kawowy brąz, przeszywana klapa i złote zapięcie",
+    sourceFile: "1000023025.webp", image: "/images/configurator/models/caffe-dorato.webp", imageKind: "photograph", referenceId: null,
+    fabric: 0, fabricBase: "#E8D3BB", fabricEdge: "#B38F6C", fabricFlower: "#E8D3BB", fabricLeaf: "#B38F6C",
+    ribbon: null, woodTone: null, woodCrown: null,
+    config: { family: "satchel", color: "#65493D", stitch: "herringbone", flap: "leather-cognac", handles: "none", strap: "leather", hardware: "gold", accent: "none" } },
+  { id: "ambra-solare", label: "Ambra Solare", collection: "december", description: "Musztardowy korpus, dwukolorowa klapa i kremowy chwost",
+    sourceFile: "1000023028.webp", image: "/images/configurator/models/ambra-solare.webp", imageKind: "photograph", referenceId: null,
+    fabric: 0, fabricBase: "#E9D1A5", fabricEdge: "#70523B", fabricFlower: "#E9D1A5", fabricLeaf: "#70523B",
+    ribbon: null, woodTone: null, woodCrown: null,
+    config: { family: "bucket", color: "#E5A13A", stitch: "classic", flap: "crochet", handles: "none", strap: "woven-striped", hardware: "gold", accent: "tassel" } },
+  { id: "tramonto-fiorito", label: "Tramonto Fiorito", collection: "december", description: "Słoneczny gradient, drewniane uchwyty i kwiatowa kokarda",
+    sourceFile: "1000023036.webp", image: "/images/configurator/models/tramonto-fiorito.webp", imageKind: "photograph", referenceId: null,
+    fabric: 5, fabricBase: "#F5E5B6", fabricEdge: "#D69643", fabricFlower: "#F49942", fabricLeaf: "#7A9B43",
+    ribbon: { span: .55, height: .27, tails: [1.50, 1.23], width: .155, tilt: -.09, woodTie: .42, knotTone: "#D9A84F" },
+    woodTone: "#C87D33", woodCrown: .64,
+    config: { family: "tall-tote", color: "#F29B36", stitch: "classic", flap: "none", handles: "wood-light", strap: "woven-striped", hardware: "gold", accent: "bow" } },
 ] as const satisfies readonly ReferenceModel[];
 
 export function getAbagsReferenceModel(config: { family: string; color: string }) {
