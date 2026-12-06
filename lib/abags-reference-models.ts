@@ -74,7 +74,7 @@ export const ABAGS_REFERENCE_MODELS = [
   { id: "tramonto-fiorito", label: "Tramonto Fiorito", collection: "december", description: "Słoneczny gradient, drewniane uchwyty i kwiatowa kokarda",
     sourceFile: "1000023036.webp", image: "/images/configurator/models/tramonto-fiorito.webp", imageKind: "photograph", referenceId: null,
     fabric: 5, fabricBase: "#F5E5B6", fabricEdge: "#D69643", fabricFlower: "#F49942", fabricLeaf: "#7A9B43",
-    ribbon: { span: .55, height: .27, tails: [1.50, 1.23], width: .155, tilt: -.09, woodTie: .42, knotTone: "#D9A84F" },
+    ribbon: { span: .55, height: .27, tails: [1.50, 1.23], width: .155, tilt: -.09, woodTie: .42, knotTone: null },
     woodTone: "#C87D33", woodCrown: .64,
     config: { family: "tall-tote", color: "#F29B36", stitch: "classic", flap: "none", handles: "wood-light", strap: "woven-striped", hardware: "gold", accent: "bow" } },
 ] as const satisfies readonly ReferenceModel[];
