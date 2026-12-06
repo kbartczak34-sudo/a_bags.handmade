@@ -58,7 +58,7 @@ test("contact settings are validated centrally and exposed through one public ho
   assert.match(shared, /facebookUrl/);
   assert.match(siteContent, /readWhatsAppNumber/);
   assert.match(siteContent, /readSocialUrl/);
-  assert.match(contactHook, /\/api\/site-content/);
+  assert.match(contactHook, /fetchPublicSiteContent/);
   assert.match(contactHook, /whatsappHref/);
   assert.doesNotMatch(layout, /48504510200/);
   assert.doesNotMatch(experience, /48504510200/);

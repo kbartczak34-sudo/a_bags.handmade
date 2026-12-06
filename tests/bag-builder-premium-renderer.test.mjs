@@ -7,7 +7,7 @@ const fallback = fs.readFileSync("app/bag-builder-renderer-fallback.tsx", "utf8"
 
 test("premium fallback derives cord microtexture from the real atelier library rather than product geometry", () => {
   assert.match(premium, /EXACT_ATELIER_LIBRARY/);
-  assert.match(premium, /EXACT_ATELIER_SPRITE_PARTS/);
+  assert.match(premium, /loadAtelierSpriteBlob/);
   assert.match(premium, /Central body crop intentionally avoids handles, hardware and scene background/);
   assert.match(premium, /globalCompositeOperation = "color"/);
   assert.match(premium, /globalCompositeOperation = "multiply"/);

@@ -85,7 +85,7 @@ export default function StorefrontExperience() {
       const parsed = raw ? JSON.parse(raw) : [];
       if (Array.isArray(parsed)) restored = parsed.filter((item): item is string => typeof item === "string");
     } catch {
-      window.localStorage.removeItem(STORAGE_KEY);
+      // A damaged record or disabled storage must not block hydration.
     }
     queueMicrotask(() => {
       wishlistRestored.current = true;
@@ -95,7 +95,11 @@ export default function StorefrontExperience() {
 
   useEffect(() => {
     if (!wishlistRestored.current) return;
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(wishlist));
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(wishlist));
+    } catch {
+      // Favorites stay usable in this tab when storage is disabled or full.
+    }
     document.querySelectorAll<HTMLButtonElement>("[data-abags-wishlist-id]").forEach((button) => {
       const active = wishlist.includes(button.dataset.abagsWishlistId ?? "");
       button.classList.toggle("is-active", active);

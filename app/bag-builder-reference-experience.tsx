@@ -1,11 +1,13 @@
 "use client";
 
+import { loadAtelierSpriteBlob } from "./atelier-sprite-client";
+
 import { useEffect, useState } from "react";
 import { ABAGS_REFERENCE_MODELS, getAbagsReferenceModel, getAbagsCrochetFlapTone } from "../lib/abags-reference-models";
 import { getAbagsYarnPalette } from "../lib/abags-yarn-palettes";
 import { ABAGS_FIDELITY_V4_FAMILY_SPECS } from "../lib/abags-fidelity-v4-family-spec";
 import { ABAGS_COGNAC_PRESET, ABAGS_COGNAC_REFERENCE_ID, ABAGS_COGNAC_REFERENCE_IMAGE } from "../lib/abags-cognac-model";
-import { EXACT_ATELIER_LIBRARY, EXACT_ATELIER_SPRITE_PARTS } from "../lib/exact-customizer-library";
+import { EXACT_ATELIER_LIBRARY } from "../lib/exact-customizer-library";
 
 type Preset = {
   id: string;
@@ -366,17 +368,9 @@ export default function BagBuilderReferenceExperience() {
   useEffect(() => {
     let disposed = false;
     let objectUrl = "";
-    Promise.all(EXACT_ATELIER_SPRITE_PARTS.map(async (path) => {
-      const response = await fetch(path, { cache: "force-cache" });
-      if (!response.ok) throw new Error(`Nie udało się wczytać biblioteki atelier: ${path}`);
-      return (await response.text()).trim();
-    })).then((parts) => {
+    loadAtelierSpriteBlob().then((blob) => {
       if (disposed) return;
-      const encoded = parts.join("");
-      const binary = window.atob(encoded);
-      const bytes = new Uint8Array(binary.length);
-      for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-      objectUrl = URL.createObjectURL(new Blob([bytes], { type: "image/webp" }));
+      objectUrl = URL.createObjectURL(blob);
       setSpriteUrl(objectUrl);
     }).catch(() => {
       if (!disposed) setSpriteUrl("");
