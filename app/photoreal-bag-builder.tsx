@@ -1,10 +1,11 @@
 "use client";
 
+import { loadAtelierSpriteBlob } from "./atelier-sprite-client";
+
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   EXACT_ATELIER_LIBRARY,
-  EXACT_ATELIER_SPRITE_PARTS,
   type ExactAtelierReference,
 } from "../lib/exact-customizer-library";
 
@@ -199,17 +200,9 @@ function useAtelierSprite() {
   useEffect(() => {
     const controller = new AbortController();
     let objectUrl = "";
-    Promise.all(EXACT_ATELIER_SPRITE_PARTS.map(async (part) => {
-      const response = await fetch(part, { cache: "force-cache", signal: controller.signal });
-      if (!response.ok) throw new Error(`sprite part ${response.status}`);
-      return response.text();
-    })).then((parts) => {
+    loadAtelierSpriteBlob().then((blob) => {
       if (controller.signal.aborted) return;
-      const encoded = parts.join("").replace(/\s+/g, "");
-      const binary = atob(encoded);
-      const bytes = new Uint8Array(binary.length);
-      for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-      objectUrl = URL.createObjectURL(new Blob([bytes], { type: "image/webp" }));
+      objectUrl = URL.createObjectURL(blob);
       setUrl(objectUrl);
     }).catch(() => { if (!controller.signal.aborted) setUrl(null); });
     return () => {

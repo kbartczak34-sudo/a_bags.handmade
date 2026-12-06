@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchPublicSiteContent } from "./public-site-content-client";
 import { fetchPublicProducts } from "./public-products-client";
 import {
   type CSSProperties,
@@ -21,7 +22,6 @@ import { buildCartInquiry, MAX_CART_MODELS, MAX_CART_QUANTITY, restoreCart, upda
 import { whatsappHref } from "./public-contact";
 import {
   defaultSiteContent,
-  type SiteContentPayload,
 } from "../lib/site-content-shared";
 
 const defaultHeroImageUrl = "/images/limitowana-kolekcja.jpg";
@@ -127,14 +127,7 @@ export default function Home() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/site-content", { cache: "no-store" })
-      .then(async (response) => {
-        const data = await response.json();
-        if (!response.ok || !data.content || typeof data.heroImageUrl !== "string") {
-          throw new Error(data.error ?? "Nie udało się wczytać treści strony.");
-        }
-        return data as SiteContentPayload;
-      })
+    fetchPublicSiteContent()
       .then((data) => {
         if (!active) return;
         setSiteContent(data.content);

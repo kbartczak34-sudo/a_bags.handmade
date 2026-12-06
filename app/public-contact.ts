@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { fetchPublicSiteContent } from "./public-site-content-client";
 import {
   defaultSiteContent,
-  type SiteContentPayload,
 } from "../lib/site-content-shared";
 
 export type PublicContact = {
@@ -33,12 +33,9 @@ export function usePublicContact() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/site-content", { cache: "no-store", signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("contact unavailable");
-        return (await response.json()) as SiteContentPayload;
-      })
+    fetchPublicSiteContent()
       .then((payload) => {
+        if (controller.signal.aborted) return;
         setContact({
           email: payload.content.contact.email,
           whatsappNumber: payload.content.contact.whatsappNumber,

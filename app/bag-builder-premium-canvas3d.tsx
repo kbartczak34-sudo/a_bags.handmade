@@ -1,8 +1,10 @@
 "use client";
 
+import { loadAtelierSpriteBlob } from "./atelier-sprite-client";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { EXACT_ATELIER_LIBRARY, EXACT_ATELIER_SPRITE_PARTS } from "../lib/exact-customizer-library";
+import { EXACT_ATELIER_LIBRARY } from "../lib/exact-customizer-library";
 
 type Family = "" | "tote" | "round" | "bucket" | "mini";
 type Config = {
@@ -131,25 +133,21 @@ function stroke3d(ctx: CanvasRenderingContext2D, points: P3[], width: number, he
 
 async function loadAtelierSprite(signal: AbortSignal): Promise<HTMLImageElement | null> {
   try {
-    const parts = await Promise.all(EXACT_ATELIER_SPRITE_PARTS.map(async (path) => {
-      const response = await fetch(path, { cache: "force-cache", signal });
-      if (!response.ok) throw new Error(path);
-      return (await response.text()).trim();
-    }));
-    const binary = window.atob(parts.join(""));
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-    const url = URL.createObjectURL(new Blob([bytes], { type: "image/webp" }));
-    const image = new Image();
-    image.decoding = "async";
-    const loaded = new Promise<HTMLImageElement>((resolve, reject) => {
-      image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error("atelier sprite"));
-    });
-    image.src = url;
-    const result = await loaded;
-    URL.revokeObjectURL(url);
-    return result;
+    const blob = await loadAtelierSpriteBlob();
+    if (signal.aborted) return null;
+    const url = URL.createObjectURL(blob);
+    try {
+      const image = new Image();
+      image.decoding = "async";
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () => reject(new Error("atelier sprite"));
+        image.src = url;
+      });
+      return signal.aborted ? null : image;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
   } catch {
     return null;
   }
@@ -369,7 +367,7 @@ export default function BagBuilderPremiumCanvas3D() {
     find(); const observer = new MutationObserver(find); observer.observe(document.body, { childList: true, subtree: true }); return () => observer.disconnect();
   }, []);
 
-  useEffect(() => { const controller = new AbortController(); void loadAtelierSprite(controller.signal).then(setSprite); return () => controller.abort(); }, []);
+  useEffect(() => { const controller = new AbortController(); void loadAtelierSprite(controller.signal).then((image) => { if (!controller.signal.aborted) setSprite(image); }); return () => controller.abort(); }, []);
 
   useEffect(() => {
     if (!stage) return;

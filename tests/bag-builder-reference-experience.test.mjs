@@ -27,8 +27,10 @@ test("reference cards reuse the real 1:1 A-Bags atelier sprite", async () => {
   const source = await read("app/bag-builder-reference-experience.tsx");
   const library = await read("lib/exact-customizer-library.ts");
   assert.match(source, /EXACT_ATELIER_LIBRARY/);
-  assert.match(source, /EXACT_ATELIER_SPRITE_PARTS/);
-  assert.match(source, /image\/webp/);
+  assert.match(source, /loadAtelierSpriteBlob/);
+  const loader = await read("app/atelier-sprite-client.ts");
+  assert.match(loader, /EXACT_ATELIER_SPRITE_PARTS/);
+  assert.match(loader, /image\/webp/);
   assert.match(source, /abags-ref-photo/);
   assert.match(source, /abags-ref-family-photo/);
   assert.match(library, /navy-wood-scarf-chain/);
