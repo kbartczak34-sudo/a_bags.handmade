@@ -93,3 +93,26 @@ test("corrupted stored data is not silently replaced by defaults", async () => {
     assert.equal(db.prepare("SELECT value FROM app_settings WHERE key = ?").get("site_content_v1").value, "{broken");
   } finally { db.close(); }
 });
+
+test("owner catalog fields remain optional without disabling required fields in the site editor", () => {
+  const editor = readFileSync("app/panel/site-content-editor.tsx", "utf8");
+  assert.match(editor, /required = true/);
+  assert.equal((editor.match(/required=\{required\}/g) ?? []).length, 2);
+  assert.match(editor, /<EditorField key=\{field\} label=\{label\} required=\{false\} value=\{content.shopping.attributes/);
+});
+
+test("a content edit persists when catalog attributes are empty or partial", async () => {
+  const { db, store } = fixture();
+  try {
+    const { content, revision } = await store.getSiteContentPayload();
+    content.hero.title = "Nagłówek edytowany przez właścicielkę";
+    content.shopping.attributes = {
+      sample: { color: "Oliwka", shape: "", handles: "", flap: "" },
+      other: { color: "", shape: "", handles: "", flap: "" },
+    };
+    await store.saveSiteContent(content, undefined, revision);
+    const saved = await store.getSiteContentPayload();
+    assert.equal(saved.content.hero.title, content.hero.title);
+    assert.deepEqual(saved.content.shopping.attributes, { sample: content.shopping.attributes.sample });
+  } finally { db.close(); }
+});
