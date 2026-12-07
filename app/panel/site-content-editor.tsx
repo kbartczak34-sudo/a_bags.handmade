@@ -22,6 +22,7 @@ type FieldProps = {
   type?: "text" | "email" | "url";
   help?: string;
   placeholder?: string;
+  required?: boolean;
 };
 
 const MAX_SOURCE_IMAGE_BYTES = 30 * 1024 * 1024;
@@ -41,6 +42,7 @@ function EditorField({
   type = "text",
   help,
   placeholder,
+  required = true,
 }: FieldProps) {
   return (
     <label className="admin-field admin-field-wide">
@@ -52,7 +54,7 @@ function EditorField({
           maxLength={maxLength}
           rows={rows}
           placeholder={placeholder}
-          required
+          required={required}
         />
       ) : (
         <input
@@ -61,7 +63,7 @@ function EditorField({
           onChange={(event) => onChange(event.target.value)}
           maxLength={maxLength}
           placeholder={placeholder}
-          required
+          required={required}
         />
       )}
       <small>{help ?? `${value.length}/${maxLength} znaków`}</small>
@@ -479,7 +481,7 @@ export default function SiteContentEditor() {
               <h3>Cechy produktów</h3><p>Wpisz wyłącznie cechy rzeczywistych torebek. Puste pola pozostaną oznaczone jako niepodane. Zapisz zmiany razem z treścią strony.</p>
               {catalogItemsError && <p role="alert">{catalogItemsError}</p>}
               {catalogItems.map((product) => <details key={product.id}><summary>{product.name}</summary><div className="site-editor-grid two-columns">
-                {([["color", "Kolor", 70], ["shape", "Fason", 90], ["handles", "Uchwyty", 90], ["flap", "Klapa", 90]] as const).map(([field, label, maxLength]) => <EditorField key={field} label={label} value={content.shopping.attributes[product.id]?.[field] ?? ""} maxLength={maxLength} onChange={(value) => {
+                {([["color", "Kolor", 70], ["shape", "Fason", 90], ["handles", "Uchwyty", 90], ["flap", "Klapa", 90]] as const).map(([field, label, maxLength]) => <EditorField key={field} label={label} required={false} value={content.shopping.attributes[product.id]?.[field] ?? ""} maxLength={maxLength} onChange={(value) => {
                   setContent((current) => ({ ...current, shopping: { ...current.shopping, attributes: { ...current.shopping.attributes, [product.id]: { ...(current.shopping.attributes[product.id] ?? emptyCatalogAttributes), [field]: value } } } }));
                   setMessage("");
                 }} />)}
