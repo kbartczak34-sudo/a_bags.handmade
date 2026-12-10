@@ -61,6 +61,13 @@ assert_protected() {
   echo "$code"
 }
 
+site_content_has_developer_credit() {
+  # The owner can edit the role label. Keep accepting both formats observed
+  # on the official storefront without overwriting her published settings.
+  grep -Fq 'Full-Stack/all-in-one Developer: Klaudia Weronika Bartczak' "$1" ||
+    grep -Fq 'Full-Stack Developer: Klaudia Weronika Bartczak' "$1"
+}
+
 site_content_contract_ready() {
   local body="$TMP_DIR/site-content.body"
 
@@ -68,7 +75,7 @@ site_content_contract_ready() {
   grep -Fq "Porozmawiajmy o Twojej nowej torebce" "$body" || return 1
   grep -Fq "Zostaw swoją opinię" "$body" || return 1
   grep -Fq "Copyright 2026 a_bags.handmade All rights reserved" "$body" || return 1
-  grep -Fq "Full-Stack/all-in-one Developer: Klaudia Weronika Bartczak" "$body" || return 1
+  site_content_has_developer_credit "$body" || return 1
 
   if grep -Fq "Ręcznie plecione" "$body"; then return 1; fi
   if grep -Fq "ręcznie pleciona" "$body"; then return 1; fi
@@ -145,7 +152,7 @@ grep -Fq "Ręcznie szydełkowane" "$TMP_DIR/site-content.body" || fail "storefro
 grep -Fq "Porozmawiajmy o Twojej nowej torebce" "$TMP_DIR/site-content.body" || fail "storefront does not expose the approved new-bag email CTA"
 grep -Fq "Zostaw swoją opinię" "$TMP_DIR/site-content.body" || fail "storefront does not expose the approved review form title"
 grep -Fq "Copyright 2026 a_bags.handmade All rights reserved" "$TMP_DIR/site-content.body" || fail "storefront does not expose the approved copyright footer"
-grep -Fq "Full-Stack/all-in-one Developer: Klaudia Weronika Bartczak" "$TMP_DIR/site-content.body" || fail "storefront does not expose the approved developer credit"
+site_content_has_developer_credit "$TMP_DIR/site-content.body" || fail "storefront does not expose the approved developer credit"
 if grep -Fq "Ręcznie plecione" "$TMP_DIR/site-content.body"; then
   fail "legacy woven hero terminology is still exposed"
 fi
