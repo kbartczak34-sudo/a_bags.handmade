@@ -24,6 +24,24 @@ function builderKey(group: HTMLElement) {
   return group.querySelector<HTMLButtonElement>("button[data-builder-key]")?.dataset.builderKey || "";
 }
 
+function optionAtPointer(target: HTMLElement | null, clientX: number, clientY: number) {
+  // A sticky preview can overlap option rectangles as its panel scrolls. A
+  // zoom, flap or rotation interaction must never click a card behind it.
+  if (!target || target.closest(
+    ".abags-vc-preview, button, a[href], input, select, textarea, label, summary, [role='button'], [contenteditable='true']",
+  )) return null;
+  const options = target.closest<HTMLElement>(
+    ".abags-vc-dialog.abags-reference-layout-v4.abags-vc-builder-active .abags-builder-controls .abags-builder-options",
+  );
+  if (!options) return null;
+  return [...options.querySelectorAll<HTMLButtonElement>("button[data-builder-key]")].find((candidate) => {
+    if (candidate.disabled) return false;
+    const rect = candidate.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && clientX >= rect.left && clientX <= rect.right
+      && clientY >= rect.top && clientY <= rect.bottom;
+  }) || null;
+}
+
 function activeCustomerStage(dialog: HTMLElement) {
   return dialog.querySelector<HTMLElement>('.abags-vc-preview .abags-bag-builder-stage[data-abags-live-stage="true"]')
     ?? dialog.querySelector<HTMLElement>(".abags-vc-preview .abags-bag-builder-stage")
@@ -238,22 +256,12 @@ export default function BagBuilderReferenceV4() {
       // Keyboard/programmatic activation has no pointer coordinates. Let its
       // actual target handle the click instead of rescuing an unrelated option.
       if (!button && event.detail > 0) {
-        const dialog = target?.closest<HTMLElement>(".abags-vc-dialog.abags-reference-layout-v4")
-          || document.querySelector<HTMLElement>(".abags-vc-dialog.abags-reference-layout-v4.abags-vc-builder-active");
-        if (dialog) {
-          button = [...dialog.querySelectorAll<HTMLButtonElement>("button[data-builder-key]")].find((candidate) => {
-            if (candidate.disabled) return false;
-            const rect = candidate.getBoundingClientRect();
-            if (rect.width <= 0 || rect.height <= 0) return false;
-            return event.clientX >= rect.left && event.clientX <= rect.right
-              && event.clientY >= rect.top && event.clientY <= rect.bottom;
-          }) || null;
-          if (button) {
-            event.preventDefault();
-            event.stopPropagation();
-            button.click();
-            return;
-          }
+        button = optionAtPointer(target, event.clientX, event.clientY);
+        if (button) {
+          event.preventDefault();
+          event.stopPropagation();
+          button.click();
+          return;
         }
       }
 
@@ -273,17 +281,7 @@ export default function BagBuilderReferenceV4() {
     const onPointerDown = (event: PointerEvent) => {
       if (event.pointerType !== "touch") return;
       const target = event.target as HTMLElement | null;
-      if (target?.closest<HTMLButtonElement>("button[data-builder-key]")) return;
-      const dialog = target?.closest<HTMLElement>(".abags-vc-dialog.abags-reference-layout-v4")
-        || document.querySelector<HTMLElement>(".abags-vc-dialog.abags-reference-layout-v4.abags-vc-builder-active");
-      if (!dialog) return;
-      const button = [...dialog.querySelectorAll<HTMLButtonElement>("button[data-builder-key]")].find((candidate) => {
-        if (candidate.disabled) return false;
-        const rect = candidate.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) return false;
-        return event.clientX >= rect.left && event.clientX <= rect.right
-          && event.clientY >= rect.top && event.clientY <= rect.bottom;
-      });
+      const button = optionAtPointer(target, event.clientX, event.clientY);
       if (!button) return;
       event.preventDefault();
       event.stopPropagation();
@@ -295,17 +293,7 @@ export default function BagBuilderReferenceV4() {
       const touch = event.changedTouches[0];
       if (!touch) return;
       const target = event.target as HTMLElement | null;
-      if (target?.closest<HTMLButtonElement>("button[data-builder-key]")) return;
-      const dialog = target?.closest<HTMLElement>(".abags-vc-dialog.abags-reference-layout-v4")
-        || document.querySelector<HTMLElement>(".abags-vc-dialog.abags-reference-layout-v4.abags-vc-builder-active");
-      if (!dialog) return;
-      const button = [...dialog.querySelectorAll<HTMLButtonElement>("button[data-builder-key]")].find((candidate) => {
-        if (candidate.disabled) return false;
-        const rect = candidate.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) return false;
-        return touch.clientX >= rect.left && touch.clientX <= rect.right
-          && touch.clientY >= rect.top && touch.clientY <= rect.bottom;
-      });
+      const button = optionAtPointer(target, touch.clientX, touch.clientY);
       if (!button) return;
       event.preventDefault();
       button.click();
