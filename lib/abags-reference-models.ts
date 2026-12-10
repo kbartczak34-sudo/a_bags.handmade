@@ -10,6 +10,8 @@ type ReferenceModel = {
   woodCrown: number | null;
   config: BagBuilderProjectConfig;
   collection?: "december";
+  /** Maker-confirmed top closure, independent of the decorative flap. */
+  mouthZip?: "top" | "under-flap";
 };
 
 export const ABAGS_MUSTARD_CRESCENT_PRESET = {
@@ -66,12 +68,12 @@ export const ABAGS_REFERENCE_MODELS = [
     fabric: 0, fabricBase: "#E8D3BB", fabricEdge: "#B38F6C", fabricFlower: "#E8D3BB", fabricLeaf: "#B38F6C",
     ribbon: null, woodTone: null, woodCrown: null,
     config: { family: "satchel", color: "#65493D", stitch: "herringbone", flap: "leather-cognac", handles: "none", strap: "leather", hardware: "gold", accent: "none" } },
-  { id: "ambra-solare", label: "Ambra Solare", collection: "december", description: "Musztardowy korpus, dwukolorowa klapa i kremowy chwost",
+  { id: "ambra-solare", label: "Ambra Solare", collection: "december", description: "Musztardowy korpus, dwukolorowa klapa, kremowy chwost i suwak pod klapą", mouthZip: "under-flap",
     sourceFile: "1000023028.webp", image: "/images/configurator/models/ambra-solare.webp", imageKind: "photograph", referenceId: null,
     fabric: 0, fabricBase: "#E9D1A5", fabricEdge: "#70523B", fabricFlower: "#E9D1A5", fabricLeaf: "#70523B",
     ribbon: null, woodTone: null, woodCrown: null,
     config: { family: "bucket", color: "#E5A13A", stitch: "classic", flap: "crochet", handles: "none", strap: "woven-striped", hardware: "gold", accent: "tassel" } },
-  { id: "tramonto-fiorito", label: "Tramonto Fiorito", collection: "december", description: "Słoneczny gradient, drewniane uchwyty i kwiatowa kokarda",
+  { id: "tramonto-fiorito", label: "Tramonto Fiorito", collection: "december", description: "Słoneczny gradient, drewniane uchwyty, kwiatowa kokarda i suwak", mouthZip: "top",
     sourceFile: "1000023036.webp", image: "/images/configurator/models/tramonto-fiorito.webp", imageKind: "photograph", referenceId: null,
     fabric: 5, fabricBase: "#F5E5B6", fabricEdge: "#D69643", fabricFlower: "#F49942", fabricLeaf: "#7A9B43",
     ribbon: { span: .55, height: .27, tails: [1.50, 1.23], width: .155, tilt: -.09, woodTie: .42, knotTone: null },
