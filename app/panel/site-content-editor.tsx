@@ -3,6 +3,9 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   defaultSiteContent,
+  catalogAvailabilityLabels,
+  isCatalogAvailability,
+  type CatalogAttributes,
   type SiteContent,
   emptyCatalogAttributes,
   type SiteContentPayload,
@@ -294,6 +297,14 @@ export default function SiteContentEditor() {
     setError("");
   };
 
+  function updateCatalogAttributes(id: string, patch: Partial<CatalogAttributes>) {
+    setContent((current) => ({ ...current, shopping: { ...current.shopping, attributes: {
+      ...current.shopping.attributes,
+      [id]: { ...(current.shopping.attributes[id] ?? emptyCatalogAttributes), ...patch },
+    } } }));
+    setMessage("");
+  }
+
   const handleSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!loaded || saving) return;
@@ -478,14 +489,30 @@ export default function SiteContentEditor() {
                 <EditorField label="Pytanie FAQ" value={content.shopping.faqQuestion} onChange={(value) => updateSection("shopping", "faqQuestion", value)} maxLength={160} />
                 <EditorField label="Odpowiedź FAQ" value={content.shopping.faqAnswer} onChange={(value) => updateSection("shopping", "faqAnswer", value)} maxLength={800} rows={4} />
               </div>
-              <h3>Cechy produktów</h3><p>Wpisz wyłącznie cechy rzeczywistych torebek. Puste pola pozostaną oznaczone jako niepodane. Zapisz zmiany razem z treścią strony.</p>
+              <h3>Cechy i dostępność produktów</h3>
+              <p>Wpisz tylko potwierdzone informacje. Brak statusu oznacza, że klientka powinna zapytać pracownię. Te pola nie zmieniają stanu magazynowego ani płatności.</p>
               {catalogItemsError && <p role="alert">{catalogItemsError}</p>}
-              {catalogItems.map((product) => <details key={product.id}><summary>{product.name}</summary><div className="site-editor-grid two-columns">
-                {([["color", "Kolor", 70], ["shape", "Fason", 90], ["handles", "Uchwyty", 90], ["flap", "Klapa", 90]] as const).map(([field, label, maxLength]) => <EditorField key={field} label={label} required={false} value={content.shopping.attributes[product.id]?.[field] ?? ""} maxLength={maxLength} onChange={(value) => {
-                  setContent((current) => ({ ...current, shopping: { ...current.shopping, attributes: { ...current.shopping.attributes, [product.id]: { ...(current.shopping.attributes[product.id] ?? emptyCatalogAttributes), [field]: value } } } }));
-                  setMessage("");
-                }} />)}
-              </div></details>)}
+              {catalogItems.map((product) => {
+                const entry = content.shopping.attributes[product.id];
+                return <details key={product.id}><summary>{product.name}</summary><div className="site-editor-grid two-columns">
+                  {([["color", "Kolor", 70], ["shape", "Fason", 90], ["handles", "Uchwyty", 90], ["flap", "Klapa", 90], ["dimensions", "Wymiary", 100]] as const).map(([field, label, maxLength]) => <EditorField key={field} label={label} required={false} value={content.shopping.attributes[product.id]?.[field] ?? ""} maxLength={maxLength} onChange={(value) => updateCatalogAttributes(product.id, { [field]: value })} />)}
+                  <label className="admin-field admin-field-wide">
+                    <span>Dostępność</span>
+                    <select value={entry?.availability ?? ""} onChange={(event) => {
+                      const value = event.target.value;
+                      if (value !== (entry?.availability ?? "")) updateCatalogAttributes(product.id, {
+                        availability: isCatalogAvailability(value) ? value : undefined,
+                        leadTime: "",
+                      });
+                    }}>
+                      <option value="">Do potwierdzenia w pracowni</option>
+                      {Object.entries(catalogAvailabilityLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                  </label>
+                  {(entry?.availability === "ready" || entry?.availability === "made_to_order") &&
+                    <EditorField label={entry.availability === "ready" ? "Termin wysyłki" : "Czas wykonania"} value={entry.leadTime ?? ""} onChange={(leadTime) => updateCatalogAttributes(product.id, { leadTime })} maxLength={120} required={false} help="Opcjonalne. Podaj tylko aktualny termin, np. 3–5 dni roboczych." />}
+                </div></details>;
+              })}
             </div>
           </details>
 

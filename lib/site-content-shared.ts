@@ -3,7 +3,24 @@ export type BenefitItem = {
   description: string;
 };
 
-export type CatalogAttributes = { color: string; shape: string; handles: string; flap: string };
+export const catalogAvailabilityLabels = {
+  ready: "Gotowa do wysyłki",
+  made_to_order: "Na zamówienie",
+  unavailable: "Obecnie niedostępna",
+} as const;
+export type CatalogAvailability = keyof typeof catalogAvailabilityLabels;
+export function isCatalogAvailability(value: unknown): value is CatalogAvailability {
+  return typeof value === "string" && Object.hasOwn(catalogAvailabilityLabels, value);
+}
+export type CatalogAttributes = {
+  color: string;
+  shape: string;
+  handles: string;
+  flap: string;
+  dimensions?: string;
+  availability?: CatalogAvailability;
+  leadTime?: string;
+};
 export const emptyCatalogAttributes: CatalogAttributes = { color: "", shape: "", handles: "", flap: "" };
 
 export type SiteContent = {

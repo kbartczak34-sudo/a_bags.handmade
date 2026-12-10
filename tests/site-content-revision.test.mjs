@@ -116,3 +116,53 @@ test("a content edit persists when catalog attributes are empty or partial", asy
     assert.deepEqual(saved.content.shopping.attributes, { sample: content.shopping.attributes.sample });
   } finally { db.close(); }
 });
+
+test("owner-published product facts persist with no inferred availability", async () => {
+  const { db, store } = fixture();
+  try {
+    const { content, revision } = await store.getSiteContentPayload();
+    content.shopping.attributes = {
+      rose: { color: "Zieleń", shape: "", handles: "", flap: "", dimensions: " 24 × 16 cm ", availability: "made_to_order", leadTime: " 3–5 dni roboczych " },
+      lila: { color: "", shape: "", handles: "", flap: "", availability: "not-an-owner-status", leadTime: "Jutro" },
+      other: { color: "", shape: "", handles: "", flap: "", availability: "unavailable", leadTime: "Jutro" },
+    };
+    await store.saveSiteContent(content, undefined, revision);
+    const saved = (await store.getSiteContentPayload()).content.shopping.attributes;
+    assert.deepEqual(saved.rose, { ...content.shopping.attributes.rose, dimensions: "24 × 16 cm", leadTime: "3–5 dni roboczych" });
+    assert.equal(saved.lila, undefined);
+    assert.equal(saved.other.availability, "unavailable");
+    assert.equal(saved.other.leadTime, undefined);
+  } finally { db.close(); }
+});
+
+test("public product sheet shows the maker's confirmed facts and a model-specific enquiry", async () => {
+  const { db, store } = fixture();
+  try {
+    const shared = loadModule(readFileSync("lib/site-content-shared.ts", "utf8"), {});
+    const product = { id: "rose", name: "Przykładowa & wyjątkowa", detail: "", price: 250, unitAmount: 25000, imageUrl: "/api/product-image?id=rose", materials: "Sznurek", careInstructions: "Czyść delikatnie" };
+    const route = loadModule(readFileSync("app/torebki/[id]/route.ts", "utf8"), {
+      "../../../lib/products": { findVisibleProductsByIds: async ids => new Map(ids.includes("rose") ? [["rose", product]] : []) },
+      "../../../lib/product-url": { productPath: id => "/torebki/" + id, storefrontOrigin: "https://abagshandmade.pl" },
+      "../../../lib/site-content": store,
+      "../../../lib/site-content-shared": shared,
+    });
+    const read = async (id) => route.GET(new Request("https://abagshandmade.pl/torebki/" + id), { params: Promise.resolve({ id }) });
+    const first = await read("rose");
+    assert.equal(first.status, 200);
+    const firstHtml = await first.text();
+    assert.match(firstHtml, /Do potwierdzenia w pracowni/);
+    assert.doesNotMatch(firstHtml, /Gotowa do wysyłki|Termin wysyłki:|Czas wykonania:/);
+    assert.match(firstHtml, /mailto:a_bags\.handmade@outlook\.com\?subject=.*https%3A%2F%2Fabagshandmade\.pl%2Ftorebki%2Frose/);
+    assert.match(firstHtml, /href="\/#detale\/rose\/2\/50\/50"/);
+    const { content, revision } = await store.getSiteContentPayload();
+    content.shopping.attributes.rose = { ...shared.emptyCatalogAttributes, dimensions: "<24 cm", availability: "ready", leadTime: "2 dni" };
+    await store.saveSiteContent(content, undefined, revision);
+    const second = await read("rose");
+    const html = await second.text();
+    assert.match(html, /Gotowa do wysyłki/);
+    assert.match(html, /Termin wysyłki: 2 dni/);
+    assert.match(html, /<dt>Wymiary<\/dt><dd>&lt;24 cm<\/dd>/);
+    assert.match(html, /Pielęgnacja/);
+    assert.equal((await read("no-product")).status, 404);
+  } finally { db.close(); }
+});
