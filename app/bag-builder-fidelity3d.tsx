@@ -3362,7 +3362,42 @@ function makeReferenceConstruction(config: Config) {
     plate(metal,.10,.061,[-spec.rx*.78,top+.014,0],.011,[-Math.PI/2,0,.08]);
     appendOrnamentMesh(metal,makeArchTube(.025,.070,0,.006,28,8,true),matrix([-spec.rx*.84,top+.052,.012],[1,1,1],[-.8,0,.65]));
   }
+  const mouthZip = model && "mouthZip" in model ? model.mouthZip : null;
+  const zipParts: { name: string; tone: ReferenceTone; mesh: FabricMesh }[] = [];
+  if (mouthZip) {
+    // Sew the closure into the mouth, not to the swinging flap. The Ambra
+    // pull is visible at the left lip even with its narrow flap down.
+    const { lip, halfWidth } = flapHinge(family);
+    const top = lip[1] - (mouthZip === "under-flap" ? .033 : .022);
+    const halfRun = halfWidth * .91;
+    const tape = empty(), lining = empty(), teeth = empty(), pull = empty();
+    const depth = lip[2] * 1.64;
+    const horizontal: YarnPoint = [-Math.PI / 2, 0, 0];
+    plate(lining, halfRun * 2.08, depth, [0, top - .011, 0], .014, horizontal);
+    plate(tape, halfRun * 2, .085, [0, top, 0], .008, horizontal);
+    for (let i = 0; i < 44; i++) {
+      const x = -halfRun * .95 + (i / 43) * halfRun * 1.90;
+      for (const lane of [-1, 1]) {
+        appendOrnamentMesh(teeth, makeEllipsoid(1, 1, 1, 6, 8),
+          matrix([x + lane * .004, top + .008, lane * .010], [.009, .0045, .012]));
+      }
+    }
+    const sliderX = -halfRun * .86;
+    const raised = mouthZip === "under-flap";
+    plate(pull, .094, .061, [sliderX, top + .017, 0], .014, horizontal);
+    const lift = raised ? .107 : .059;
+    tube(pull, [[sliderX - .047, top + .021, 0], [sliderX - .065, top + lift * .67, .010],
+      [sliderX - .086, top + lift, .015]], .010);
+    plate(pull, .080, .044, [sliderX - .096, top + lift, .015], .018, [-.62, 0, -.54]);
+    zipParts.push(
+      { name: "reference-mouth-zip-lining", tone: "fabric", mesh: lining },
+      { name: "reference-mouth-zip-tape", tone: "zipper", mesh: tape },
+      { name: "reference-mouth-zip-teeth", tone: "metal", mesh: teeth },
+      { name: "reference-mouth-zip-pull", tone: "metal", mesh: pull },
+    );
+  }
   return [
+    ...zipParts,
     {name:"reference-metal",tone:"metal" as const,mesh:metal},
     {name:"reference-engraving",tone:"engraving" as const,mesh:engraving},
     ...(caffeSeams.indices.length ? [{ name: "caffe-diagonal-seams", tone: "thread" as const, mesh: caffeSeams, motion: "flap" as const }] : []),
@@ -4053,7 +4088,7 @@ function draw(renderer: Renderer, canvas: HTMLCanvasElement, config: Config, rot
   canvas.dataset.abagsFidelityStrapOwner = config.strap !== "none" && config.strap !== "chain" ? "webgl-band" : "";
   canvas.dataset.abagsFidelityStrapBounds = renderer.shoulderBandBounds ? JSON.stringify(renderer.shoulderBandBounds) : "";
   canvas.dataset.abagsFidelityStrapTriangles = String(renderer.shoulderBandTriangles ?? 0);
-  canvas.dataset.abagsFidelityReferenceModel = reference ? JSON.stringify({ id: reference.id, source: reference.sourceFile, palette: palette?.id ?? "solid", fabric: reference.fabric, probes: referenceYarnProbePoints(renderFamily,root,width,height), constructionTriangles: renderer.referenceTriangles ?? 0, strapTriangles: renderer.shoulderBandTriangles ?? 0,
+  canvas.dataset.abagsFidelityReferenceModel = reference ? JSON.stringify({ id: reference.id, source: reference.sourceFile, palette: palette?.id ?? "solid", fabric: reference.fabric, mouthZip: "mouthZip" in reference ? reference.mouthZip : null, probes: referenceYarnProbePoints(renderFamily,root,width,height), constructionTriangles: renderer.referenceTriangles ?? 0, strapTriangles: renderer.shoulderBandTriangles ?? 0,
     textilePrint: { id: textileProfile.id, scarf: textiles.scarf.ready, strap: textiles.strap.ready } }) : "";
   canvas.dataset.abagsFidelityTextilePrint = JSON.stringify({ id: textileProfile.id, scarf: textiles.scarf.ready, strap: textiles.strap.ready, scarfUrl: textiles.scarf.url, strapUrl: textiles.strap.url });
   const blackFlap = getAbagsCrochetFlapTone(config);

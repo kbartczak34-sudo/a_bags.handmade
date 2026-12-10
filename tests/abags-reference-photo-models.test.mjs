@@ -104,15 +104,40 @@ test("photographic wood tones follow reference models while preserving the custo
   assert.equal(reference.getAbagsWoodHandleTone(models[0].config), null);
 });
 
-test("all reference badges and shoulder zipper parts are physical indexed geometry", () => {
+test("all reference badges and maker-confirmed zipper parts are physical indexed geometry", () => {
   for (const model of models) {
     const parts = geometry.makeReferenceConstruction(model.config);
     for (const part of parts) assertMesh(part.mesh,`${model.id}/${part.tone}`);
     assert.ok(parts.some(part=>part.tone==="engraving"&&part.mesh.indices.length>100));
-    assert.equal(parts.some(part=>part.tone==="zipper"), model.config.family==="shoulder");
+    assert.equal(parts.some(part=>part.tone==="zipper"), model.config.family==="shoulder" || Boolean(model.mouthZip));
   }
 });
 
+test("Tramonto and Ambra have independent mouth zippers anchored inside the upper rim", () => {
+  for (const [id, placement, flap] of [
+    ["tramonto-fiorito", "top", "none"], ["ambra-solare", "under-flap", "crochet"],
+  ]) {
+    const model = models.find(m => m.id === id);
+    assert.equal(model.mouthZip, placement);
+    assert.equal(model.config.flap, flap);
+    assert.match(model.description, /suwak/);
+    const mouth = geometry.flapHinge(model.config.family);
+    const zipper = geometry.makeReferenceConstruction(model.config).filter(p => p.name.startsWith("reference-mouth-zip-"));
+    assert.deepEqual(plain(zipper.map(p => p.name)), [
+      "reference-mouth-zip-lining", "reference-mouth-zip-tape", "reference-mouth-zip-teeth", "reference-mouth-zip-pull",
+    ]);
+    assert.ok(zipper.every(p => !p.motion), "zipper is sewn into the body, not hinged with the flap");
+    for (const part of zipper) assertMesh(part.mesh, `${id}/${part.name}`);
+    const axes = (mesh, i) => mesh.positions.filter((_, n) => n % 3 === i);
+    const tape = zipper[1].mesh, pull = zipper[3].mesh;
+    assert.ok(Math.max(...axes(tape, 1)) < mouth.lip[1]);
+    assert.ok(Math.max(...axes(tape, 0).map(Math.abs)) < mouth.halfWidth);
+    assert.ok(Math.max(...axes(pull, 0)) < 0, "the pull stays at the left end");
+    assert.ok(Math.max(...axes(pull, 1)) > mouth.lip[1], "the pull clears the lip");
+    assert.ok(zipper[2].mesh.indices.length > 1000, "visible zipper teeth are real geometry");
+  }
+  assert.equal(models.filter(m=>m.mouthZip).length, 2);
+});
 test("crochet, floral, striped and mixed leather-chain straps meet both clasps and stay above the ground", () => {
   for (const [family,kind] of [["shoulder","crochet"],["tall-tote","floral"],["tall-tote","striped"],["tall-tote","chain-leather"],["crescent","leather-cream"]]) {
     const spec=specs[family],span=spec.rx*spec.attachmentWidthFactor;
