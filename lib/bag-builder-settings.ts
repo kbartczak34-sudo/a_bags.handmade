@@ -1,7 +1,7 @@
 import { AGATA_BUILDER_HANDLE_COMPATIBILITY, isAgataBuilderConstructionSupported, isAgataBuilderStitchSupported } from "./abags-builder-fidelity";
 import { getProductDb } from "./products";
 
-export const BUILDER_FAMILIES = ["tote", "round", "bucket", "mini", "satchel", "tall-tote", "shoulder", "crescent"] as const;
+export const BUILDER_FAMILIES = ["tote", "round", "bucket", "mini", "satchel", "tall-tote", "shoulder", "crescent", "phone-pouch"] as const;
 export const BUILDER_COLORS = ["#E8DDCC", "#E4A9B5", "#24324D", "#65493D", "#C7962F", "#E5A13A", "#222124", "#B93A42", "#275C4A", "#087E81", "#A88AE0", "#C7652F", "#88583F", "#D58FAA", "#BA9ECF", "#0E9AA7", "#F29B36"] as const;
 export const BUILDER_STITCHES = ["classic", "herringbone", "basket", "shell", "radial-braid"] as const;
 export const BUILDER_FLAPS = ["none", "crochet", "leather-black", "leather-cognac", "suede-burgundy", "leather-cream"] as const;
@@ -58,8 +58,8 @@ const ALL_STRAPS = [...BUILDER_STRAPS];
 export const DEFAULT_BAG_BUILDER_SETTINGS: BagBuilderSettings = {
   pricingEnabled: false,
   currency: "PLN",
-  familyBaseCents: { tote: null, round: null, bucket: null, mini: null, satchel: null, "tall-tote": null, shoulder: null, crescent: null },
-  familyProductIds: { tote: null, round: null, bucket: null, mini: null, satchel: null, "tall-tote": null, shoulder: null, crescent: null },
+  familyBaseCents: { tote: null, round: null, bucket: null, mini: null, satchel: null, "tall-tote": null, shoulder: null, crescent: null, "phone-pouch": null },
+  familyProductIds: { tote: null, round: null, bucket: null, mini: null, satchel: null, "tall-tote": null, shoulder: null, crescent: null, "phone-pouch": null },
   stitchCents: { classic: 0, herringbone: 0, basket: 0, shell: 0, "radial-braid": 0 },
   flapCents: { none: 0, crochet: 0, "leather-black": 0, "leather-cognac": 0, "suede-burgundy": 0, "leather-cream": 0 },
   handlesCents: { none: 0, "wood-light": 0, "wood-dark": 0, crochet: 0, "leather-braid": 0 },
@@ -76,6 +76,7 @@ export const DEFAULT_BAG_BUILDER_SETTINGS: BagBuilderSettings = {
       "tall-tote": [...AGATA_BUILDER_HANDLE_COMPATIBILITY["tall-tote"]],
       shoulder: [...AGATA_BUILDER_HANDLE_COMPATIBILITY.shoulder],
       crescent: [...AGATA_BUILDER_HANDLE_COMPATIBILITY.crescent],
+      "phone-pouch": [...AGATA_BUILDER_HANDLE_COMPATIBILITY["phone-pouch"]],
     },
     straps: {
       tote: [...ALL_STRAPS],
@@ -85,6 +86,7 @@ export const DEFAULT_BAG_BUILDER_SETTINGS: BagBuilderSettings = {
       satchel: [...ALL_STRAPS],
       "tall-tote": [...ALL_STRAPS],
       shoulder: [...ALL_STRAPS],
+      "phone-pouch": ["none", "crochet-braid"],
       crescent: ["none", "leather-cream"],
     },
     flaps: {
@@ -95,6 +97,7 @@ export const DEFAULT_BAG_BUILDER_SETTINGS: BagBuilderSettings = {
       satchel: [...ALL_FLAPS],
       "tall-tote": [...ALL_FLAPS],
       shoulder: [...ALL_FLAPS],
+      "phone-pouch": ["none", "leather-cream"],
       crescent: ["none", "leather-cream"],
     },
   },
@@ -175,6 +178,7 @@ export function normalizeBagBuilderSettings(source: unknown): BagBuilderSettings
       "tall-tote": optionalCents(familyRaw["tall-tote"]),
       shoulder: optionalCents(familyRaw.shoulder),
       crescent: optionalCents(familyRaw.crescent),
+      "phone-pouch": optionalCents(familyRaw["phone-pouch"]),
     },
     familyProductIds: {
       tote: optionalProductId(familyProductsRaw.tote),
@@ -185,6 +189,7 @@ export function normalizeBagBuilderSettings(source: unknown): BagBuilderSettings
       "tall-tote": optionalProductId(familyProductsRaw["tall-tote"]),
       shoulder: optionalProductId(familyProductsRaw.shoulder),
       crescent: optionalProductId(familyProductsRaw.crescent),
+      "phone-pouch": optionalProductId(familyProductsRaw["phone-pouch"]),
     },
     stitchCents: priceRecord(raw.stitchCents, BUILDER_STITCHES, DEFAULT_BAG_BUILDER_SETTINGS.stitchCents),
     flapCents: priceRecord(raw.flapCents, BUILDER_FLAPS, DEFAULT_BAG_BUILDER_SETTINGS.flapCents),
@@ -253,7 +258,7 @@ export function bagBuilderProjectCode(config: BagBuilderProjectConfig) {
 
 export function bagBuilderProjectSummary(config: BagBuilderProjectConfig) {
   const labels = {
-    family: { tote: "Kuferek / tote", round: "Okrągła", bucket: "Z klapą", mini: "Strukturalna / mini", satchel: "Kuferek koniakowy", "tall-tote": "Wysoki kuferek", shoulder: "Listonoszka", crescent: "Półksiężyc" },
+    family: { tote: "Kuferek / tote", round: "Okrągła", bucket: "Z klapą", mini: "Strukturalna / mini", satchel: "Kuferek koniakowy", "tall-tote": "Wysoki kuferek", shoulder: "Listonoszka", crescent: "Półksiężyc", "phone-pouch": "Etui na telefon" },
     color: { "#E8DDCC": "Naturalny beż", "#E4A9B5": "Pudrowy róż", "#24324D": "Głęboki granat", "#65493D": "Czekoladowy brąz", "#C7962F": "Musztardowy", "#E5A13A": "Złota musztarda", "#222124": "Czarny", "#B93A42": "Czerwony", "#275C4A": "Butelkowa zieleń", "#087E81": "Turkus", "#A88AE0": "Lawendowy", "#C7652F": "Miedziany ombré", "#88583F": "Brąz ombré", "#D58FAA": "Róż ombré", "#BA9ECF": "Pastel wielokolorowy", "#0E9AA7": "Zieleń · turkus · niebieski", "#F29B36": "Słoneczny gradient" },
     stitch: { classic: "Ażurowy V", herringbone: "Pionowy ażurowy", basket: "Koszykowy", shell: "Promienisty", "radial-braid": "Łukowy przeplot" },
     flap: { none: "Bez klapy", crochet: "Szydełkowa", "leather-black": "Skórzana czarna", "leather-cognac": "Skórzana koniak", "suede-burgundy": "Zamszowa bordo", "leather-cream": "Kremowa klapa z przeszyciem" },
@@ -266,7 +271,7 @@ export function bagBuilderProjectSummary(config: BagBuilderProjectConfig) {
     labels.family[config.family],
     labels.color[config.color],
     labels.stitch[config.stitch],
-    labels.flap[config.flap],
+    config.family === "phone-pouch" && config.flap === "leather-cream" ? "Kremowa zapinka" : labels.flap[config.flap],
     labels.handles[config.handles],
     labels.strap[config.strap],
     labels.hardware[config.hardware],

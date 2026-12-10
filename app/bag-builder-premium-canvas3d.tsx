@@ -375,7 +375,7 @@ export default function BagBuilderPremiumCanvas3D() {
     const syncMode = () => {
       // Before a family is selected, preserve the neutral spatial preview.
       // The software renderer intentionally does not paint an empty product.
-      if (!stage.dataset.family) {
+      if (!stage.dataset.family || stage.dataset.family === "phone-pouch") {
         window.clearTimeout(timer);
         setEnabled(false);
         stage.classList.remove("abags-canvas3d-active", "abags-premium-canvas3d-active");

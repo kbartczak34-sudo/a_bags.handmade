@@ -638,7 +638,7 @@ function flapHinge(family: FidelityV4Family) {
 
 function flapSwing(family: FidelityV4Family, amount: number) {
   // The round bag's tassel needs room to hang clear of the front rim.
-  return rotateAt(flapHinge(family).seat, rotX(-(family === "round" ? 1.54 : 1.91) * amount));
+  return rotateAt(flapHinge(family).seat, rotX(-(family === "round" ? 1.54 : family === "phone-pouch" ? 1.67 : 1.91) * amount));
 }
 
 function woodHandleDepthPlanes(family: Exclude<Family, "">): [number, number] {
@@ -1020,12 +1020,17 @@ function appendCrescentBraid(
   }
 }
 
+function panelGaugeColumns(family: Exclude<Family, "">, stitch: Stitch) {
+  const columns = crochetGaugeColumns(stitch);
+  return family === "phone-pouch" ? Math.max(8, Math.round(columns * .86)) : columns;
+}
+
 function makeCrochetPanel(family: Exclude<Family, "">, stitch: Stitch): FabricMesh {
   const spec = ABAGS_FIDELITY_V4_FAMILY_SPECS[family];
   const mesh: FabricMesh = { positions: [], normals: [], uvs: [], indices: [] };
   const occluders: CordOccluder[] = [];
   const radius = spec.rx * 5 / 160;
-  const columns = crochetGaugeColumns(stitch);
+  const columns = panelGaugeColumns(family, stitch);
   const rows = crochetRowCount(columns, spec.rx, spec.ry, stitch, 9);
   const seat = (x: number, y: number, lift: number) => crochetPanelPoint(family, x, y, lift);
   const tube = (points: YarnPoint[], thickness = radius) => appendCord(mesh, points, thickness, () => [0, 0, 1], (point) => panelFraction(family, point[0], point[1]) <= .974, 10, false, occluders);
@@ -1048,7 +1053,7 @@ function crochetGussetLayout(family: Exclude<Family, "">, stitch: Stitch = "clas
     arcs.push(arcs[i] + Math.hypot(b[0] - a[0], b[1] - a[1]));
   }
   const perimeter = arcs[arcs.length - 1];
-  const gaugeColumns = crochetGaugeColumns(stitch);
+  const gaugeColumns = panelGaugeColumns(family, stitch);
   const depth = depthAt(family, 0);
   const width = spec.rx * 1.94 / gaugeColumns;
   const panelRows = crochetRowCount(gaugeColumns, spec.rx, spec.ry, stitch, 9);
@@ -3362,6 +3367,25 @@ function makeReferenceConstruction(config: Config) {
     plate(metal,.10,.061,[-spec.rx*.78,top+.014,0],.011,[-Math.PI/2,0,.08]);
     appendOrnamentMesh(metal,makeArchTube(.025,.070,0,.006,28,8,true),matrix([-spec.rx*.84,top+.052,.012],[1,1,1],[-.8,0,.65]));
   }
+  const phoneTab: { name: string; tone: ReferenceTone; mesh: FabricMesh; motion: "flap" }[] = [];
+  if (family === "phone-pouch" && config.flap === "leather-cream") {
+    const { lip, seat } = flapHinge(family);
+    const y = lip[1] - .215;
+    const z = ornamentSurfaceZ({ ...config, flap: "none" }, 0, y, .026);
+    const tongue = empty(), snap = empty();
+    const outline: Point[] = [
+      [-.103,.226], [.103,.226], [.123,.108], [.128,.007], [.111,-.081],
+      [.073,-.147], [0,-.196], [-.073,-.147], [-.111,-.081], [-.128,.007], [-.123,.108],
+    ];
+    appendOrnamentMesh(tongue, makeCognacPlate(outline, .016), matrix([0,y,z],[1,1,1]));
+    const bridgeDepth = z - seat[2];
+    plate(tongue, .206, bridgeDepth, [0, lip[1]+.015, seat[2]+bridgeDepth*.5], .016, [-Math.PI/2,0,0]);
+    appendOrnamentMesh(snap, makeEllipsoid(1,1,1,18,24), matrix([0,y-.075,z+.018],[.053,.053,.025]));
+    phoneTab.push(
+      { name:"reference-phone-pouch-tab", tone:"cream", mesh:tongue, motion:"flap" },
+      { name:"reference-phone-pouch-snap", tone:"metal", mesh:snap, motion:"flap" },
+    );
+  }
   const mouthZip = model && "mouthZip" in model ? model.mouthZip : null;
   const zipParts: { name: string; tone: ReferenceTone; mesh: FabricMesh }[] = [];
   if (mouthZip) {
@@ -3398,6 +3422,7 @@ function makeReferenceConstruction(config: Config) {
   }
   return [
     ...zipParts,
+    ...phoneTab,
     {name:"reference-metal",tone:"metal" as const,mesh:metal},
     {name:"reference-engraving",tone:"engraving" as const,mesh:engraving},
     ...(caffeSeams.indices.length ? [{ name: "caffe-diagonal-seams", tone: "thread" as const, mesh: caffeSeams, motion: "flap" as const }] : []),
@@ -3416,8 +3441,8 @@ function makeReferenceConstruction(config: Config) {
 function ensureReferenceConstruction(renderer: Renderer, config: Config) {
   const family = config.family;
   const reference = getAbagsReferenceModel(config);
-  const active = family === "tall-tote" || family === "shoulder" || family === "crescent" || reference?.id === "ambra-solare" || reference?.id === "caffe-dorato";
-  const key = active ? family+":"+(reference?.id??"custom")+(family === "crescent" || reference?.id === "caffe-dorato" ? ":" + config.flap + (config.stitch === "radial-braid" ? ":braid" : "") : "") : "none";
+  const active = family === "tall-tote" || family === "shoulder" || family === "crescent" || family === "phone-pouch" || reference?.id === "ambra-solare" || reference?.id === "caffe-dorato";
+  const key = active ? family+":"+(reference?.id??"custom")+(family === "crescent" || family === "phone-pouch" || reference?.id === "caffe-dorato" ? ":" + config.flap + (config.stitch === "radial-braid" ? ":braid" : "") : "") : "none";
   if(renderer.referenceKey===key)return;
   for(const part of renderer.referenceParts??[]){
     const mesh=renderer.meshes[part.name];
@@ -3470,7 +3495,7 @@ function shoulderBandFrame(family: Exclude<Family, "">, progress: number, kind: 
   const spec = ABAGS_FIDELITY_V4_FAMILY_SPECS[family];
   const span = spec.rx * spec.attachmentWidthFactor;
   const rise = clamp(spec.ry * 0.48, 0.28, 0.44);
-  const a = Math.PI * progress, bow = Math.min(.13, spec.depth * .28);
+  const a = Math.PI * progress, bow = family === "phone-pouch" ? .108 : Math.min(.13, spec.depth * .28);
   const hanging = kind !== "woven" && kind !== "leather";
   const at = (t: number) => kind === "crochet" ? crochetShoulderStrapPoint(family,t) : ornamentStrapPoint(family,t);
   const center: YarnPoint = hanging ? at(progress) : [-span * Math.cos(a), rise * Math.sin(a), -bow * Math.sin(a)];
@@ -3969,7 +3994,7 @@ function draw(renderer: Renderer, canvas: HTMLCanvasElement, config: Config, rot
     }
   }
 
-  if (config.flap !== "none") {
+  if (config.flap !== "none" && renderFamily !== "phone-pouch") {
     const flapColor = (ambraFlap ? "#50311E" : caffe && config.flap === "leather-cognac" ? "#73553F" : null) ?? getAbagsCrochetFlapTone(config) ?? (config.flap === "leather-cream" ? CRESCENT_LEATHER
       : config.flap === "leather-black" ? "#242124" : config.flap === "leather-cognac" ? (renderFamily === "satchel" ? "#BC683B" : "#7c5034") : config.flap === "suede-burgundy" ? "#803248" : body);
     const crochet = config.flap === "crochet";

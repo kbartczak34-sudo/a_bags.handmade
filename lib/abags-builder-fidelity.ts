@@ -5,6 +5,12 @@ export const AGATA_BUILDER_CONSTRUCTION_COMPATIBILITY = {
     straps: ["none", "woven", "chain", "woven-floral", "woven-striped", "chain-leather"],
     accents: ["none", "scarf", "bow"],
   },
+  "phone-pouch": {
+    handles: ["none"],
+    flaps: ["none", "leather-cream"],
+    straps: ["none", "crochet-braid"],
+    accents: ["none"],
+  },
   shoulder: {
     handles: ["none"],
     flaps: ["none"],
@@ -52,6 +58,7 @@ export const AGATA_BUILDER_CONSTRUCTION_COMPATIBILITY = {
 export const AGATA_BUILDER_HANDLE_COMPATIBILITY = {
   "tall-tote": AGATA_BUILDER_CONSTRUCTION_COMPATIBILITY["tall-tote"].handles,
   shoulder: AGATA_BUILDER_CONSTRUCTION_COMPATIBILITY.shoulder.handles,
+  "phone-pouch": AGATA_BUILDER_CONSTRUCTION_COMPATIBILITY["phone-pouch"].handles,
   crescent: AGATA_BUILDER_CONSTRUCTION_COMPATIBILITY.crescent.handles,
   tote: AGATA_BUILDER_CONSTRUCTION_COMPATIBILITY.tote.handles,
   round: AGATA_BUILDER_CONSTRUCTION_COMPATIBILITY.round.handles,

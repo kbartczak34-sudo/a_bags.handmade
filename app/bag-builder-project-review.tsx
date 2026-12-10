@@ -27,7 +27,7 @@ const FAMILY_LABELS: Record<string, string> = {
   bucket: "Z klapą",
   mini: "Strukturalna / mini",
   satchel: "Kuferek koniakowy",
-  "tall-tote": "Wysoki kuferek", shoulder: "Listonoszka", crescent: "Półksiężyc",
+  "tall-tote": "Wysoki kuferek", shoulder: "Listonoszka", crescent: "Półksiężyc", "phone-pouch": "Etui na telefon",
 };
 
 const COLOR_LABELS: Record<string, string> = {
@@ -153,7 +153,7 @@ function specification(config: BuilderConfig, photo: PhotoIdentity) {
     ...modelLines(config, photo),
     `Kolor sznurka: ${label(COLOR_LABELS, config.color)}`,
     `Ścieg szydełkowy: ${label(STITCH_LABELS, config.stitch)}`,
-    `Klapa: ${label(FLAP_LABELS, config.flap)}`,
+    `Klapa: ${(config.family === "phone-pouch" && config.flap === "leather-cream" ? "Kremowa zapinka" : label(FLAP_LABELS, config.flap))}`,
     `Uchwyty: ${label(HANDLE_LABELS, config.handles)}`,
     `Pasek: ${label(STRAP_LABELS, config.strap)}`,
     `Okucia: ${label(HARDWARE_LABELS, config.hardware)}`,
@@ -216,7 +216,7 @@ function ensureReviewCard(controls: HTMLElement, config: BuilderConfig, photo: P
   const model = photo.active ? (photo.productName || "Produkt A-Bags") : label(FAMILY_LABELS, config.family);
   const summary = document.createElement("p");
   summary.textContent = complete
-    ? `${model} · ${label(COLOR_LABELS, config.color)} · ${label(STITCH_LABELS, config.stitch)} · ${label(FLAP_LABELS, config.flap)} · ${label(HANDLE_LABELS, config.handles)} · ${label(STRAP_LABELS, config.strap)} · ${label(HARDWARE_LABELS, config.hardware)} · ${label(ACCENT_LABELS, config.accent)}`
+    ? `${model} · ${label(COLOR_LABELS, config.color)} · ${label(STITCH_LABELS, config.stitch)} · ${(config.family === "phone-pouch" && config.flap === "leather-cream" ? "Kremowa zapinka" : label(FLAP_LABELS, config.flap))} · ${label(HANDLE_LABELS, config.handles)} · ${label(STRAP_LABELS, config.strap)} · ${label(HARDWARE_LABELS, config.hardware)} · ${label(ACCENT_LABELS, config.accent)}`
     : "Wybierz model bazowy, kolor sznurka i ścieg szydełkowy, aby otrzymać kompletną specyfikację.";
 
   const material = document.createElement("small");

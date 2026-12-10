@@ -18,7 +18,7 @@ test("storefront mounts a single customer 3D renderer and avoids the global V23 
 });
 
 test("software fallback cannot replace the neutral empty construction with a blank frame", () => {
-  assert.match(fallback, /if \(!stage\.dataset\.family\) \{/);
+  assert.match(fallback, /if \(!stage\.dataset\.family \|\| stage\.dataset\.family === "phone-pouch"\) \{/);
   assert.match(fallback, /attributeFilter: \["data-abags-pro3d-ready", "data-abags-final3d", "data-family"\]/);
   assert.match(fallback, /if \(!config\.family\) return false;/);
 });

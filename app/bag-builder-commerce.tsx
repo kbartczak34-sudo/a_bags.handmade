@@ -70,7 +70,7 @@ const FIDELITY_KEYS: Record<ConstructionKey, AgataBuilderConstructionKey> = {
 
 function label(key: string, value: string) {
   const labels: Record<string, Record<string, string>> = {
-    family: { tote: "Kuferek / tote", round: "Okrągła", bucket: "Z klapą", mini: "Strukturalna / mini", satchel: "Kuferek koniakowy", "tall-tote": "Wysoki kuferek", shoulder: "Listonoszka", crescent: "Półksiężyc" },
+    family: { tote: "Kuferek / tote", round: "Okrągła", bucket: "Z klapą", mini: "Strukturalna / mini", satchel: "Kuferek koniakowy", "tall-tote": "Wysoki kuferek", shoulder: "Listonoszka", crescent: "Półksiężyc", "phone-pouch": "Etui na telefon" },
     stitch: { classic: "Ażurowy V", herringbone: "Pionowy ażurowy", basket: "Koszykowy", shell: "Promienisty", "radial-braid": "Łukowy przeplot" },
     flap: { none: "Bez klapy", crochet: "Klapa szydełkowa", "leather-black": "Klapa skórzana czarna", "leather-cognac": "Klapa skórzana koniak", "suede-burgundy": "Klapa zamszowa bordo", "leather-cream": "Kremowa klapa z zamkiem obrotowym" },
     handles: { none: "Bez uchwytu", "wood-light": "Drewno jasne", "wood-dark": "Drewno ciemne", crochet: "Uchwyt szydełkowy", "leather-braid": "Pleciona rączka skórzana" },
@@ -83,9 +83,12 @@ function label(key: string, value: string) {
 
 function adminAllows(settings: Settings, family: Exclude<Family, "">, key: ConstructionKey, value: string) {
   if (key === "accent") return true;
-  if (key === "handles") return settings.compatibility.handles[family].includes(value as Handles);
-  if (key === "strap") return settings.compatibility.straps[family].includes(value as Strap);
-  return settings.compatibility.flaps[family].includes(value as Flap);
+  // A freshly published client can briefly read an older settings snapshot.
+  // Missing admin rows must not crash the storefront; the independent Agata
+  // evidence rule below still bounds the options while the rows catch up.
+  if (key === "handles") return settings.compatibility?.handles?.[family]?.includes(value as Handles) ?? true;
+  if (key === "strap") return settings.compatibility?.straps?.[family]?.includes(value as Strap) ?? true;
+  return settings.compatibility?.flaps?.[family]?.includes(value as Flap) ?? true;
 }
 
 function compatible(settings: Settings, family: Exclude<Family, "">, key: ConstructionKey, value: string) {
@@ -187,12 +190,12 @@ export default function BagBuilderCommerce() {
   const price = useMemo(() => {
     if (!settings?.pricingEnabled || !config.family) return null;
     const base = settings.familyBaseCents[config.family];
-    if (base === null) return null;
+    if (typeof base !== "number" || !Number.isFinite(base)) return null;
     let total = base;
     const rows: Array<{ label: string; cents: number }> = [{ label: `Fason · ${label("family", config.family)}`, cents: base }];
     const add = (name: string, cents: number) => { if (cents > 0) rows.push({ label: name, cents }); total += cents; };
     if (config.stitch) add(`Ścieg szydełkowy · ${label("stitch", config.stitch)}`, settings.stitchCents[config.stitch]);
-    add(label("flap", config.flap), settings.flapCents[config.flap]);
+    add((config.family === "phone-pouch" && config.flap === "leather-cream" ? "Kremowa zapinka" : label("flap", config.flap)), settings.flapCents[config.flap]);
     add(label("handles", config.handles), settings.handlesCents[config.handles]);
     add(label("strap", config.strap), settings.strapCents[config.strap]);
     add(label("hardware", config.hardware), settings.hardwareCents[config.hardware]);

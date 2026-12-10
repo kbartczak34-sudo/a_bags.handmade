@@ -34,7 +34,7 @@ const STEPS = [
 ] as const;
 
 const LABELS: Record<string, Record<string, string>> = {
-  family: { tote: "Kuferek / tote", round: "Okrągła", bucket: "Z klapą", mini: "Strukturalna / mini", satchel: "Kuferek koniakowy", "tall-tote": "Wysoki kuferek", shoulder: "Listonoszka", crescent: "Półksiężyc" },
+  family: { tote: "Kuferek / tote", round: "Okrągła", bucket: "Z klapą", mini: "Strukturalna / mini", satchel: "Kuferek koniakowy", "tall-tote": "Wysoki kuferek", shoulder: "Listonoszka", crescent: "Półksiężyc", "phone-pouch": "Etui na telefon" },
   stitch: { classic: "Ażurowy V", herringbone: "Pionowy ażurowy", basket: "Koszykowy", shell: "Promienisty", "radial-braid": "Łukowy przeplot" },
   flap: { none: "Bez klapy", crochet: "Szydełkowa", "leather-black": "Skóra czarna", "leather-cognac": "Skóra koniak", "suede-burgundy": "Zamsz bordo", "leather-cream": "Kremowa z zamkiem obrotowym" },
   handles: { none: "Bez uchwytu", "wood-light": "Drewno jasne", "wood-dark": "Drewno ciemne", crochet: "Uchwyt szydełkowy", "leather-braid": "Pleciona rączka skórzana" },
@@ -163,7 +163,7 @@ function syncLayers(stage: HTMLElement, panel: HTMLElement) {
     button.type = "button";
     button.className = "abags-ref-layer-row";
     button.dataset.refEditKey = key;
-    const text = key === "flap" && getAbagsCrochetFlapTone({ family: stage.dataset.family, color: stage.dataset.color, flap: stage.dataset.flap }) ? "Szydełkowa czarna" : valueLabel(key, value);
+    const text = key === "flap" && getAbagsCrochetFlapTone({ family: stage.dataset.family, color: stage.dataset.color, flap: stage.dataset.flap }) ? "Szydełkowa czarna" : key === "flap" && value === "leather-cream" && stage.dataset.family === "phone-pouch" ? "Kremowa zapinka" : valueLabel(key, value);
     button.innerHTML = `<span class="abags-ref-layer-dot"${key === "color" ? ` style="background:${getAbagsYarnPalette(value, stage.dataset.family)?.swatch ?? value}"` : ""}></span><span><strong>${title}</strong><small>${text}</small></span><span class="abags-ref-layer-edit">Edytuj</span>`;
     list.appendChild(button);
   });

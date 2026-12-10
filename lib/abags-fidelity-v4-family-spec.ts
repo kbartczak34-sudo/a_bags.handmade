@@ -1,4 +1,4 @@
-export type FidelityV4Family = "tote" | "round" | "bucket" | "mini" | "satchel" | "tall-tote" | "shoulder" | "crescent";
+export type FidelityV4Family = "tote" | "round" | "bucket" | "mini" | "satchel" | "tall-tote" | "shoulder" | "crescent" | "phone-pouch";
 
 /** Approximate measured width of the physical bag body for each current family.
  * Height/depth are intentionally NOT inferred from the renderer's arbitrary units.
@@ -71,6 +71,17 @@ export const ABAGS_FIDELITY_V4_FAMILY_SPECS: Readonly<Record<FidelityV4Family, F
     softnessFactor: .85, attachmentWidthFactor: .98, attachmentYOffset: .01,
     attachmentZFactor: .74, handleSpanFactor: .84, handleScaleFactor: 1,
     handleYScaleFactor: 1, chain: [1.12, 1.66, 34, .043, .011],
+  },
+  "phone-pouch": {
+    label: "Etui na telefon", reference: "chocolate-phone-pouch",
+    // The front photograph establishes the narrow silhouette. Depth is a
+    // visual approximation, not a quoted physical dimension or phone fit.
+    rx: .65, ry: .92, power: 6.1, taper: .012, bodyY: -.10,
+    depth: .23, bevel: .036, topY: .82, sideAnchor: .63, ringY: .66,
+    handleScale: [.66, .55], flapScale: [.25, .48], flapY: .64, lockY: .48,
+    softnessFactor: .72, attachmentWidthFactor: 1, attachmentYOffset: 0,
+    attachmentZFactor: .76, handleSpanFactor: .7, handleScaleFactor: 1,
+    handleYScaleFactor: 1, chain: [1.12, 1.48, 34, .035, .009],
   },
   "tall-tote": {
     label: "Wysoki kuferek", reference: "forest-ocean-wood-bow",
