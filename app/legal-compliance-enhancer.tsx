@@ -1,5 +1,7 @@
 "use client";
 
+import { storefrontSalesPaused } from "../lib/storefront-sales-mode";
+
 import { useEffect, useState } from "react";
 
 type LegalStatus = {
@@ -192,6 +194,7 @@ function enhanceProductCards(status: LegalStatus) {
     info.className = "product-legal-info";
     info.dataset.productLegalInfo = "true";
 
+    if (storefrontSalesPaused && !status.manufacturer.name) return;
     const manufacturer = status.manufacturer.name || "dane producenta do uzupełnienia";
     info.append(
       document.createTextNode(`Producent: ${manufacturer} · Model: ${model} / ${name} · `),

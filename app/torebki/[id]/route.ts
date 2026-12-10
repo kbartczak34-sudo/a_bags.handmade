@@ -4,6 +4,8 @@ import type { CatalogProduct } from "../../../lib/catalog";
 import { getSiteContentPayload } from "../../../lib/site-content";
 import { catalogAvailabilityLabels, defaultSiteContent, type CatalogAttributes } from "../../../lib/site-content-shared";
 
+import { storefrontSalesNotice, storefrontSalesPaused } from "../../../lib/storefront-sales-mode";
+
 export const dynamic = "force-dynamic";
 
 function escapeHtml(text: string) {
@@ -44,9 +46,10 @@ function productPage(product: CatalogProduct, details: CatalogAttributes | undef
     <section class="availability" aria-labelledby="availability-heading">
     <h2 id="availability-heading">Dostępność</h2>
     <p><strong>${displayAvailability}</strong>${leadTime ? `<br><span>${leadLabel}: ${escapeHtml(leadTime)}</span>` : ""}</p>
+    ${storefrontSalesPaused ? `<p>${storefrontSalesNotice}. Zapytanie nie jest zamówieniem.</p>` : ""}
     <a class="cta" href="${escapeHtml(contactHref)}">Zapytaj pracownię o ten model</a>
     </section>
-    <div class="actions"><a href="/?wybierz=${id}#kolekcja">Wybierz ten model w sklepie</a>
+    <div class="actions"><a href="/?wybierz=${id}#kolekcja">${storefrontSalesPaused ? "Zobacz ten model w kolekcji" : "Wybierz ten model w sklepie"}</a>
     ${photo ? `<a href="/#detale/${id}/2/50/50">Obejrzyj splot pod lupą</a>` : ""}</div>
     ${facts.length ? `<dl>${facts.map(([label, value]) => `<dt>${label}</dt><dd>${escapeHtml(value ?? "")}</dd>`).join("")}</dl>` : ""}
     <details><summary>Udostępnij model</summary><div id="share-tools"></div><label>Link do tej torebki<input type="url" readonly value="${url}"></label>

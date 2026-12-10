@@ -15,6 +15,7 @@ import {Icon} from "./storefront-icons";
 import {EditorialAtelier,EditorialHelp,openShopping} from "./storefront-editorial";
 import AtelierLoupe from "./atelier-loupe";
 import { productPath } from "../lib/product-url";
+import { storefrontSalesNotice, storefrontSalesPaused } from "../lib/storefront-sales-mode";
 import { getCatalogColor, normalizeCatalogSearch } from "../lib/storefront-catalog";
 import { standardShippingAmount, type CatalogProduct } from "../lib/catalog";
 import { productComplianceComplete } from "../lib/product-compliance";
@@ -47,6 +48,7 @@ export default function Home() {
   const [siteContent, setSiteContent] = useState(defaultSiteContent);
   const [heroImageUrl, setHeroImageUrl] = useState(defaultHeroImageUrl);
   const usesDefaultHero = heroImageUrl === defaultHeroImageUrl;
+  const cartName = storefrontSalesPaused ? "Moja lista" : siteContent.navigation.cart;
   const [products, setProducts] = useState<CatalogProduct[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState("");
@@ -170,6 +172,7 @@ export default function Home() {
   }, [catalogAttempt]);
 
   useEffect(() => {
+    if (storefrontSalesPaused) return;
     const request = new AbortController();
     fetch("/api/legal-status", { cache: "no-store", signal: request.signal })
       .then(async (response) => {
@@ -295,7 +298,7 @@ export default function Home() {
   const missingCartIds = !catalogLoading && !catalogError
     ? Object.keys(cart).filter((id) => !products.some((product) => product.id === id))
     : [];
-  const cartPaymentAvailable = checkoutAvailability === "available" &&
+  const cartPaymentAvailable = !storefrontSalesPaused && checkoutAvailability === "available" &&
     cartItems.length > 0 && cartItems.every(productComplianceComplete);
   const cartInquiry = buildCartInquiry(cartItems);
   const cartEmailHref = `mailto:${siteContent.contact.email}?subject=${encodeURIComponent("Zapytanie o torebki A-Bags")}&body=${encodeURIComponent(cartInquiry)}`;
@@ -471,13 +474,13 @@ export default function Home() {
           <button
             className="cart-button ab-bag-button"
             type="button"
-            aria-label={`Otwórz koszyk. Liczba produktów: ${cartCount}`}
+            aria-label={`Otwórz: ${cartName}. Liczba produktów: ${cartCount}`}
             onClick={() => {
               closeMenu();
               setCartOpen(true);
             }}
           >
-            <Icon name="bag"/><span className="ab-bag-label">{siteContent.navigation.cart}</span><span className="ab-bag-count">{cartCount}</span>
+            <Icon name="bag"/><span className="ab-bag-label">{cartName}</span><span className="ab-bag-count">{cartCount}</span>
           </button>
         </div>
 
@@ -527,7 +530,7 @@ export default function Home() {
           <div className="hero-notes" aria-label="Najważniejsze informacje">
             <span>{siteContent.hero.noteOne}</span>
             <span>{siteContent.hero.noteTwo}</span>
-            <span>{siteContent.hero.noteThree}</span>
+            <span>{storefrontSalesPaused ? storefrontSalesNotice : siteContent.hero.noteThree}</span>
           </div>
         </div>
 
@@ -547,6 +550,10 @@ export default function Home() {
 
       <div className="ab-values"><span><Icon name="thread"/>Ręcznie szydełkowane</span><span><Icon name="heart"/>Tworzone przez Agatę</span><span><Icon name="sparkles"/>{products.some(product => product.imageUrl) ? <a className="craft-loupe-entry" href="#detale">Obejrzyj splot pod lupą</a> : "Kolor i detale po Twojemu"}</span><span><Icon name="truck"/>Dostawa w Polsce</span></div>
       <section className="collection ab-section ab-collection" id="kolekcja">
+        {storefrontSalesPaused && <aside className="ab-catalog-open-note" aria-label="Informacja o sprzedaży">
+          <div><strong>{storefrontSalesNotice}</strong><p>Już teraz możesz obejrzeć kolekcję, stworzyć swój projekt i zapytać Agatę o dostępność lub wycenę.</p></div>
+          <a href="#atelier">Odkryj Atelier</a>
+        </aside>}
         <div className="section-heading ab-section-top">
           <div>
             <p className="eyebrow">{siteContent.collection.eyebrow}</p>
@@ -611,7 +618,7 @@ export default function Home() {
                   : Object.keys(cart).length >= MAX_CART_MODELS}
                 onClick={() => addToCart(product.id)}
               >
-                Dodaj do koszyka <Icon name="plus" size={18}/>
+                {storefrontSalesPaused ? "Dodaj do listy" : "Dodaj do koszyka"} <Icon name="plus" size={18}/>
               </button>
             </article>
           ))}
@@ -832,25 +839,27 @@ export default function Home() {
         </div>
       </footer>
 
-      <nav className="ab-mobile-dock" aria-label="Skróty mobilne"><a href="#kolekcja"><Icon name="search" size={21}/><span>Kolekcja</span></a><button type="button" onClick={()=>openShopping("quiz")}><Icon name="sparkles" size={21}/><span>Dobierz model</span></button><button type="button" onClick={()=>openShopping("wishlist")}><Icon name="heart" size={21}/><span>Ulubione</span></button><button type="button" onClick={()=>setCartOpen(true)}><Icon name="bag" size={21}/><span>Koszyk ({cartCount})</span></button></nav>
+      <nav className="ab-mobile-dock" aria-label="Skróty mobilne"><a href="#kolekcja"><Icon name="search" size={21}/><span>Kolekcja</span></a><button type="button" onClick={()=>openShopping("quiz")}><Icon name="sparkles" size={21}/><span>Dobierz model</span></button><button type="button" onClick={()=>openShopping("wishlist")}><Icon name="heart" size={21}/><span>Ulubione</span></button><button type="button" onClick={()=>setCartOpen(true)}><Icon name="bag" size={21}/><span>{cartName} ({cartCount})</span></button></nav>
       {cartOpen && (
         <div className="modal-layer">
           <button
             className="modal-backdrop"
             type="button"
-            aria-label="Zamknij koszyk"
+            aria-label={`Zamknij: ${cartName}`}
             onClick={() => setCartOpen(false)}
           />
           <aside className="cart-panel" role="dialog" aria-modal="true" aria-labelledby="cart-title">
             <div className="panel-header">
               <div>
-                <p className="eyebrow">Twoje zamówienie</p>
-                <h2 id="cart-title">{siteContent.navigation.cart} <span>({cartCount})</span></h2>
+                <p className="eyebrow">{storefrontSalesPaused ? "Modele do zapytania" : "Twoje zamówienie"}</p>
+                <h2 id="cart-title">{cartName} <span>({cartCount})</span></h2>
               </div>
-              <button type="button" onClick={() => setCartOpen(false)} aria-label="Zamknij koszyk">
+              <button type="button" onClick={() => setCartOpen(false)} aria-label={`Zamknij: ${cartName}`}>
                 ×
               </button>
             </div>
+
+            {storefrontSalesPaused && <p className="ab-cart-notice"><strong>{storefrontSalesNotice}.</strong> Lista służy do przygotowania zapytania, nie do składania zamówienia.</p>}
 
             {missingCartIds.length > 0 && (
               <div className="ab-cart-notice" role="status">
@@ -870,7 +879,7 @@ export default function Home() {
             ) : cartItems.length === 0 ? (
               <div className="empty-cart">
                 <span aria-hidden="true">○</span>
-                <h3>Twój koszyk jest pusty</h3>
+                <h3>{storefrontSalesPaused ? "Twoja lista jest pusta" : "Twój koszyk jest pusty"}</h3>
                 <p>Wybierz model, który najbardziej pasuje do Ciebie.</p>
                 <button type="button" onClick={() => setCartOpen(false)}>
                   Wróć do kolekcji
@@ -916,7 +925,7 @@ export default function Home() {
                 </div>
 
                 <div className="cart-summary">
-                  <div><span>Produkty</span><span>{priceFormatter.format(subtotal)}</span></div>
+                  <div><span>{storefrontSalesPaused ? "Suma cen modeli" : "Produkty"}</span><span>{priceFormatter.format(subtotal)}</span></div>
                   {cartPaymentAvailable ? (
                     <>
                       <div><span>Dostawa</span><span>{priceFormatter.format(delivery)}</span></div>
@@ -927,16 +936,16 @@ export default function Home() {
                   ) : (
                     <section className="ab-cart-inquiry" aria-labelledby="cart-inquiry-title">
                       <h3 id="cart-inquiry-title">Zapytaj pracownię o wybrane torebki</h3>
-                      <p role="status">
+                      {!storefrontSalesPaused && <p role="status">
                         {checkoutAvailability === "loading" && "Sprawdzam dostępność płatności online…"}
                         {checkoutAvailability === "unknown" && "Nie udało się sprawdzić dostępności płatności online."}
                         {checkoutAvailability === "unavailable" && "Płatność online jest obecnie niedostępna."}
                         {checkoutAvailability === "available" && "Co najmniej jeden model w koszyku nie jest dostępny do zakupu online."}
-                      </p>
+                      </p>}
                       <p>Skontaktuj się z pracownią, aby potwierdzić dostępność, cenę i termin. Wiadomość jest zapytaniem o ofertę.</p>
-                      <a className="ab-button" href={cartEmailHref}><Icon name="mail" size={18}/>Przygotuj e-mail z koszyka</a>
+                      <a className="ab-button" href={cartEmailHref}><Icon name="mail" size={18}/>{storefrontSalesPaused ? "Przygotuj zapytanie e-mail" : "Przygotuj e-mail z koszyka"}</a>
                       <a className="ab-button ab-button-outline" href={cartWhatsAppHref} target="_blank" rel="noopener noreferrer">Otwórz zapytanie w WhatsApp</a>
-                      {checkoutAvailability === "unknown" && (
+                      {!storefrontSalesPaused && checkoutAvailability === "unknown" && (
                         <button type="button" className="ab-text-button" onClick={() => {
                           setCheckoutAvailability("loading");
                           setAvailabilityAttempt((attempt) => attempt + 1);
@@ -951,7 +960,7 @@ export default function Home() {
         </div>
       )}
 
-      {checkoutOpen && (
+      {!storefrontSalesPaused && checkoutOpen && (
         <div className="modal-layer checkout-layer">
           <button
             className="modal-backdrop"

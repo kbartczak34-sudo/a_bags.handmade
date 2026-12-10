@@ -7,6 +7,7 @@ import {
 import handler from "vinext/server/app-router-entry";
 import { getPublicLegalConfig } from "../lib/legal-config";
 import { setRuntimeBindings } from "../lib/runtime-env";
+import { storefrontSalesPaused, storefrontSalesPausedError } from "../lib/storefront-sales-mode";
 
 interface Env {
   ASSETS: Fetcher;
@@ -207,6 +208,14 @@ const worker = {
         },
         allowedWidths,
       );
+    }
+
+    if (storefrontSalesPaused && request.method === "POST" &&
+        (url.pathname === "/api/checkout" || url.pathname === "/api/configurator/checkout")) {
+      return Response.json(storefrontSalesPausedError, {
+        status: 503,
+        headers: { "cache-control": "no-store" },
+      });
     }
 
     if (url.pathname === "/api/checkout" && request.method === "POST") {

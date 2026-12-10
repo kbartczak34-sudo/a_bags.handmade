@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { storefrontSalesPaused } from "../lib/storefront-sales-mode";
 import "./bag-builder-reference-v4.css";
 import "./bag-builder-reference-v4-final.css";
 import "./bag-builder-reference-v4-product-stage.css";
@@ -159,6 +160,6 @@ export default function ExactLiveCustomizer() {
     <BagBuilderAutosave />
     <BagBuilderProjectReview />
     <BagBuilderShareLink />
-    <BagBuilderCheckoutHandoff />
+    {!storefrontSalesPaused && <BagBuilderCheckoutHandoff />}
   </>;
 }

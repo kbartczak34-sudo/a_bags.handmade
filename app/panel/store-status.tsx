@@ -13,6 +13,7 @@ type TechnicalStatus = {
 type StoreStatusPayload = {
   checkedAt: string;
   launchReady: boolean;
+  onlineSalesPaused?: boolean;
   checkoutGate: "ready" | "blocked";
   stripeMode: "live" | "test" | "unknown" | "missing";
   liveWebhookConfirmed: boolean;
@@ -123,6 +124,7 @@ export default function StoreStatus({ onEditCompliance }: { onEditCompliance: (p
             <div className="admin-review-meta">
               <div>
                 <strong>{status.launchReady ? "Sklep gotowy do sprzedaży" : "Zamówienia online wstrzymane"}</strong>
+                {status.onlineSalesPaused && <p>Witryna jest publicznym katalogiem. Płatności są wyłączone niezależnie od gotowości sklepu.</p>}
                 <small>
                   Płatność online {status.checkoutGate === "ready" ? "gotowa" : "wstrzymana"} ·
                   infrastruktura: {technicalReadyCount}/5 · GPSR modeli: {status.productCompliance.completeVisible}/{status.productCompliance.totalVisible}
