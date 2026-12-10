@@ -7,9 +7,10 @@ const original = statSync(new URL("../public/images/limitowana-kolekcja.jpg", im
 
 test("storefront advertises responsive hero assets without overriding the owner's custom photo", () => {
   assert.match(page, /heroImageUrl === defaultHeroImageUrl/);
-  assert.match(page, /sizes=\{usesDefaultHero \? defaultHeroSizes : undefined\}/);
-  assert.match(page, /srcSet=\{usesDefaultHero \? defaultHeroSrcSet : undefined\}/);
-  assert.match(page, /src=\{heroImageUrl\}[\s\S]{0,135}fetchPriority="high"/);
+  assert.match(page, /sizes: usesDefaultHero \? defaultHeroSizes : undefined/);
+  assert.match(page, /srcSet: usesDefaultHero \? defaultHeroSrcSet : undefined/);
+  const carousel = readFileSync("app/storefront-hero-carousel.tsx", "utf8");
+  assert.match(carousel, /src=\{cover.imageUrl\}[\s\S]{0,135}fetchPriority="high"/);
   assert.match(page, /setHeroImageUrl\(data.heroImageUrl\)/);
 });
 

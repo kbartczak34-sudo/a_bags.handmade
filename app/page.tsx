@@ -14,6 +14,7 @@ import Script from "next/script";
 import {Icon} from "./storefront-icons";
 import {EditorialAtelier,EditorialHelp,openShopping} from "./storefront-editorial";
 import AtelierLoupe from "./atelier-loupe";
+import StorefrontHeroCarousel from "./storefront-hero-carousel";
 import { productPath } from "../lib/product-url";
 import { storefrontSalesNotice, storefrontSalesPaused } from "../lib/storefront-sales-mode";
 import { getCatalogColor, normalizeCatalogSearch } from "../lib/storefront-catalog";
@@ -534,18 +535,15 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="hero-art ab-hero-art">
-          <img
-            className="hero-product-photo"
-            sizes={usesDefaultHero ? defaultHeroSizes : undefined}
-            srcSet={usesDefaultHero ? defaultHeroSrcSet : undefined}
-            src={heroImageUrl}
-            alt={siteContent.hero.imageAlt}
-            fetchPriority="high"
-            decoding="async"
-          />
-          <div className="ab-hero-label"><span>Ręcznie. Oczko po oczku.</span><p>Małe dzieło,<br/><em>które zabierzesz ze sobą.</em></p></div><a className="ab-hero-caption" href="#kolekcja"><span>Odkryj swój ulubiony model</span><Icon name="thread" size={28}/></a>
-        </div>
+        <StorefrontHeroCarousel
+          products={products}
+          cover={{
+            imageUrl: heroImageUrl,
+            alt: siteContent.hero.imageAlt,
+            sizes: usesDefaultHero ? defaultHeroSizes : undefined,
+            srcSet: usesDefaultHero ? defaultHeroSrcSet : undefined,
+          }}
+        />
       </section>
 
       <div className="ab-values"><span><Icon name="thread"/>Ręcznie szydełkowane</span><span><Icon name="heart"/>Tworzone przez Agatę</span><span><Icon name="sparkles"/>{products.some(product => product.imageUrl) ? <a className="craft-loupe-entry" href="#detale">Obejrzyj splot pod lupą</a> : "Kolor i detale po Twojemu"}</span><span><Icon name="truck"/>Dostawa w Polsce</span></div>
