@@ -26,7 +26,9 @@ function gpu() {
 }
 
 test("thin fitted flap shells clear every real stitch crown and remain close to the body", () => {
-  for (const family of families) {
+  // The phone pouch uses an independent narrow tab, exercised against its
+  // physical mesh in abags-reference-photo-models.test.mjs.
+  for (const family of families.filter(family => family !== "phone-pouch")) {
     const radius = specs[family].rx * 5 / 160;
     for (const crochet of [false, true]) {
       const surface = g.closedFlapSurface(family, crochet);
