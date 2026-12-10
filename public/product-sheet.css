@@ -11,3 +11,8 @@ details{border-block:1px solid #d6c6bd;padding:1rem 0;margin-block:1rem}summary{
 #share-tools{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-top:.75rem}
 #share-tools button{cursor:pointer;min-height:44px;background:#fffaf7;border:1px solid #bca9a2;border-radius:.25rem;padding:.45rem .85rem;color:#613746;font:inherit}
 #share-tools button:focus-visible{outline:3px solid #713d50;outline-offset:3px}
+
+.availability{padding:1rem clamp(.8rem,3vw,1.3rem);background:#f5ebe5;border:1px solid #d6c6bd;border-radius:.5rem;margin-block:1.35rem}
+.availability h2{font-size:.875rem;letter-spacing:.04em;margin:0}
+.availability p{margin:.3rem 0 .85rem}
+.availability .cta{display:inline-block;min-height:44px}

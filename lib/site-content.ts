@@ -1,6 +1,7 @@
 import { getRuntimeBindings } from "./runtime-env";
 import {
   defaultSiteContent,
+  isCatalogAvailability,
   type BenefitItem,
   type CatalogAttributes,
   type SiteContent,
@@ -142,7 +143,15 @@ export function normalizeSiteContent(value: unknown): SiteContent {
   if (shopping.attributes && typeof shopping.attributes === "object" && !Array.isArray(shopping.attributes)) {
     for (const [id, value] of Object.entries(shopping.attributes).slice(0, 150)) {
       if (!/^[a-zA-Z0-9-]{1,80}$/.test(id) || !value || typeof value !== "object") continue;
-      const item = {
+      const dimensions = readText(value.dimensions, "", 100);
+      const availability = isCatalogAvailability(value.availability) ? value.availability : undefined;
+      const leadTime = availability === "ready" || availability === "made_to_order"
+        ? readText(value.leadTime, "", 120)
+        : "";
+      const item: CatalogAttributes = {
+        ...(dimensions ? { dimensions } : {}),
+        ...(availability ? { availability } : {}),
+        ...(leadTime ? { leadTime } : {}),
         color: readText(value.color, "", 70),
         shape: readText(value.shape, "", 90),
         handles: readText(value.handles, "", 90),
