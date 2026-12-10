@@ -6,7 +6,7 @@ import type { BagBuilderSettings as Settings, BuilderFamily as Family } from "@/
 
 type ProductOption = { id: string; name: string; price: number };
 
-const FAMILY_LABELS: Record<Family, string> = { tote: "Kuferek / tote", round: "Okrągła", bucket: "Z klapą", mini: "Strukturalna / mini", satchel: "Kuferek koniakowy", "tall-tote": "Wysoki kuferek", shoulder: "Listonoszka", crescent: "Półksiężyc" };
+const FAMILY_LABELS: Record<Family, string> = { tote: "Kuferek / tote", round: "Okrągła", bucket: "Z klapą", mini: "Strukturalna / mini", satchel: "Kuferek koniakowy", "tall-tote": "Wysoki kuferek", shoulder: "Listonoszka", crescent: "Półksiężyc", "phone-pouch": "Etui na telefon" };
 const PRICE_GROUPS = [
   ["stitchCents", "Ścieg szydełkowy", { classic: "Ażurowy V", herringbone: "Pionowy ażurowy", basket: "Koszykowy", shell: "Promienisty", "radial-braid": "Łukowy przeplot" }],
   ["flapCents", "Klapa", { none: "Bez klapy", crochet: "Szydełkowa", "leather-black": "Skórzana czarna", "leather-cognac": "Skórzana koniak", "suede-burgundy": "Zamszowa bordo", "leather-cream": "Kremowa klapa z przeszyciem" }],

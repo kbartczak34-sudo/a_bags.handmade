@@ -14,6 +14,11 @@ type ReferenceModel = {
   mouthZip?: "top" | "under-flap";
 };
 
+export const ABAGS_PHONE_POUCH_PRESET = {
+  family: "phone-pouch", color: "#65493D", stitch: "classic", flap: "leather-cream",
+  handles: "none", strap: "crochet-braid", hardware: "gold", accent: "none",
+} as const satisfies BagBuilderProjectConfig;
+
 export const ABAGS_MUSTARD_CRESCENT_PRESET = {
   family: "crescent", color: "#E5A13A", stitch: "radial-braid", flap: "leather-cream",
   handles: "none", strap: "leather-cream", hardware: "gold", accent: "none",
@@ -79,12 +84,16 @@ export const ABAGS_REFERENCE_MODELS = [
     ribbon: { span: .55, height: .27, tails: [1.50, 1.23], width: .155, tilt: -.09, woodTie: .42, knotTone: null },
     woodTone: "#C87D33", woodCrown: .64,
     config: { family: "tall-tote", color: "#F29B36", stitch: "classic", flap: "none", handles: "wood-light", strap: "woven-striped", hardware: "gold", accent: "bow" } },
+  { id: "chocolate-phone-pouch", label: "Etui na telefon", collection: "december", description: "Czekoladowy, wąski korpus, kremowa zapinka i pleciony pasek",
+    sourceFile: "1000023026.png", image: "/api/product-image?id=6449ab68-fc10-4239-938a-d4ac64eeb31e", imageKind: "photograph", referenceId: null,
+    fabric: 0, fabricBase: "#E6CFB0", fabricEdge: "#65493D", fabricFlower: "#A47054", fabricLeaf: "#65493D",
+    ribbon: null, woodTone: null, woodCrown: null, config: ABAGS_PHONE_POUCH_PRESET },
 ] as const satisfies readonly ReferenceModel[];
 
 export function getAbagsReferenceModel(config: { family: string; color: string }) {
   if (!config || typeof config.color !== "string") return undefined;
   return ABAGS_REFERENCE_MODELS.find(model => model.config.family === config.family &&
-    (model.config.family === "crescent" || model.config.color === config.color.toUpperCase()));
+    (model.config.family === "crescent" || model.config.family === "phone-pouch" || model.config.color === config.color.toUpperCase()));
 }
 
 export function createAbagsReferenceModelConfig(id: string): BagBuilderProjectConfig | null {

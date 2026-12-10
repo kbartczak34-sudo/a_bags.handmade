@@ -32,7 +32,7 @@ function assertMesh(mesh, label) {
 }
 
 test("all supplied references create complete compatible projects that survive save and restore", () => {
-  assert.deepEqual(plain(models.map(model => model.sourceFile).sort()), ["1000019763.jpg","1000019645.jpg","1000019552.jpg","1000019407.png","1000019121.jpg","1000018863.jpg","1000021564.png","1000023025.webp","1000023028.webp","1000023036.webp"].sort());
+  assert.deepEqual(plain(models.map(model => model.sourceFile).sort()), ["1000019763.jpg","1000019645.jpg","1000019552.jpg","1000019407.png","1000019121.jpg","1000018863.jpg","1000021564.png","1000023025.webp","1000023028.webp","1000023036.webp","1000023026.png"].sort());
   for (const model of models) {
     const config = reference.createAbagsReferenceModelConfig(model.id);
     const restored = JSON.parse(JSON.stringify(config));
@@ -292,7 +292,10 @@ test("generated model thumbnails are labelled as 3D previews and real photograph
   const library=await moduleFrom("lib/exact-customizer-library.ts");
   for(const model of models) {
     if(model.referenceId) assert.ok(library.EXACT_ATELIER_LIBRARY.some(item=>item.id===model.referenceId),model.id);
-    else if (model.imageKind === "photograph") {
+    else if (model.imageKind === "photograph" && model.image.startsWith("/api/product-image?")) {
+      assert.equal(model.id, "chocolate-phone-pouch");
+      assert.equal(new URL(model.image, "https://abagshandmade.pl").searchParams.get("id"), "6449ab68-fc10-4239-938a-d4ac64eeb31e");
+    } else if (model.imageKind === "photograph") {
       const photo = await readFile(new URL(`../public${model.image}`, import.meta.url));
       if (model.image.endsWith(".webp")) {
         assert.equal(photo.subarray(0, 4).toString(), "RIFF");
@@ -311,4 +314,29 @@ test("generated model thumbnails are labelled as 3D previews and real photograph
   }
   const source=await readFile(new URL("../app/bag-builder-reference-experience.tsx",import.meta.url),"utf8");
   assert.match(source,/element\.dataset\.referenceKind = isRender \? "model-3d" : "photograph"/);
+});
+
+
+test("the chocolate phone pouch keeps its own slim fit, tab construction and catalogue photo", () => {
+  const pouch = models.find(m => m.id === "chocolate-phone-pouch");
+  const config = reference.createAbagsReferenceModelConfig(pouch.id);
+  assert.equal(config.family, "phone-pouch");
+  assert.match(pouch.image, /6449ab68-fc10-4239-938a-d4ac64eeb31e/);
+  assert.equal(pouch.imageKind, "photograph");
+  assert.equal(config.strap, "crochet-braid");
+  assert.equal(config.flap, "leather-cream");
+  assert.equal(reference.getAbagsReferenceModel({ ...config, color: "#222124" }).id, pouch.id);
+  assert.match(settings.bagBuilderProjectSummary(config), /Etui na telefon.*Kremowa zapinka/);
+  assert.ok(specs["phone-pouch"].ry > specs["phone-pouch"].rx * 1.35);
+  assert.ok(specs["phone-pouch"].depth < specs.shoulder.depth * .65);
+  assertMesh(geometry.makeVariableDepthBody(config.family), "phone pouch");
+  const parts = geometry.makeReferenceConstruction(config);
+  for (const name of ["reference-phone-pouch-tab", "reference-phone-pouch-snap"]) {
+    const part = parts.find(p => p.name === name);
+    assert.ok(part);
+    assert.equal(part.motion, "flap");
+    assertMesh(part.mesh, name);
+  }
+  assert.equal(parts.some(p => p.tone === "zipper"), false);
+  assert.equal(geometry.makeReferenceConstruction({ ...config, flap: "none" }).some(p => p.motion === "flap"), false);
 });
