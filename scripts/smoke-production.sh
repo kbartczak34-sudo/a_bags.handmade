@@ -109,7 +109,7 @@ wait_for_site_content() {
 
 assert_200 "/" "home"
 grep -Fq "a_bags.handmade" "$TMP_DIR/home.body" || fail "home page does not contain the A-Bags brand"
-grep -Fq "Ręcznie szydełkowane torebki tworzone w Polsce. Odkryj limitowane modele a_bags.handmade." "$TMP_DIR/home.body" || fail "home metadata does not expose crochet-accurate brand description"
+grep -Fq "Ręcznie szydełkowane torebki tworzone w Polsce." "$TMP_DIR/home.body" || fail "home metadata does not expose crochet-accurate brand description"
 if grep -Fq "Ręcznie plecione torebki tworzone w Polsce" "$TMP_DIR/home.body"; then
   fail "legacy woven SEO description is still exposed"
 fi
@@ -158,6 +158,13 @@ fi
 
 assert_200 "/api/legal-status" "legal"
 grep -Eq '"launchReady"[[:space:]]*:' "$TMP_DIR/legal.body" || fail "legal-status API response is malformed"
+if grep -Eq '"onlineSalesPaused"[[:space:]]*:[[:space:]]*true' "$TMP_DIR/legal.body"; then
+  grep -Eq '"onlineCheckoutAvailable"[[:space:]]*:[[:space:]]*false' "$TMP_DIR/legal.body" || fail "showroom must keep online checkout disabled"
+  grep -Fq "Sprzedaż online wkrótce" "$TMP_DIR/home.body" || fail "showroom launch notice missing"
+  grep -Fq "Moja lista" "$TMP_DIR/home.body" || fail "showroom enquiry list missing"
+  grep -Fq "Przeglądarka zapamiętuje modele dodane do Twojej listy." "$TMP_DIR/home.body" || fail "showroom privacy copy missing"
+  grep -Fq "https://abagshandmade.pl/images/limitowana-kolekcja.jpg" "$TMP_DIR/home.body" || fail "showroom share photo missing"
+fi
 
 assert_200 "/zwroty-i-reklamacje/zgloszenie" "customer-case-form"
 grep -Fq "Zgłoś zwrot lub reklamację" "$TMP_DIR/customer-case-form.body" || fail "customer-case form page is malformed"

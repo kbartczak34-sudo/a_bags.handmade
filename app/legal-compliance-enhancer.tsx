@@ -1,6 +1,6 @@
 "use client";
 
-import { storefrontSalesPaused } from "../lib/storefront-sales-mode";
+import { storefrontPrivacyNotice, storefrontSalesPaused } from "../lib/storefront-sales-mode";
 
 import { useEffect, useState } from "react";
 
@@ -470,7 +470,7 @@ export default function LegalComplianceEnhancer() {
     <aside className="privacy-banner" role="dialog" aria-label="Ustawienia prywatności">
       <strong>Prywatność i treści zewnętrzne</strong>
       <p>
-        Koszyk i wybór płatności korzystają z mechanizmów niezbędnych do działania sklepu. Osadzone treści z Instagrama są opcjonalne i mogą łączyć się z serwisem Meta. Szczegóły: <a href="/cookies">polityka cookies</a>.
+        {storefrontPrivacyNotice}{" "} Osadzone treści z Instagrama są opcjonalne i mogą łączyć się z serwisem Meta. Szczegóły: <a href="/cookies">polityka cookies</a>.
       </p>
       <div className="privacy-actions">
         <button type="button" onClick={() => choosePrivacy("essential")}>Tylko niezbędne</button>
