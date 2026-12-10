@@ -646,7 +646,7 @@ export default function Home() {
             <h2>{siteContent.story.title === "Za każdą torebką stoją czyjeś ręce." ? <>Za każdą torebką<br/><em>stoją czyjeś ręce.</em></> : siteContent.story.title}</h2>
           </div>
           <div className="story-copy">
-            <p>{siteContent.story.description}</p><p>Torebki tworzy Agata. Jej córka, Klaudia Weronika Bartczak, rozwija stronę i doświadczenie zakupowe A-Bags. Łączy nas uważność na szczegóły i radość z tworzenia.</p>
+            <p>{siteContent.story.description}</p><p>Torebki tworzy Agata. Jej córka, Klaudia, rozwija stronę i doświadczenie zakupowe A-Bags. Łączy nas uważność na szczegóły i radość z tworzenia.</p>
             <a className="ab-text-button" href={contactHref}>{siteContent.story.cta}</a>
           </div></div>
         </section>
