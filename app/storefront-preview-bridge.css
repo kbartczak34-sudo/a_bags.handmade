@@ -165,3 +165,20 @@
 .storefront .ab-catalog-open-note{display:flex;align-items:center;justify-content:space-between;gap:.45rem 1rem;flex-wrap:wrap;padding:.9rem 1rem;background:#fff9f5;border:1px solid var(--ab-line);border-radius:.5rem;margin-bottom:1.75rem;color:var(--ab-ink)}
 .storefront .ab-catalog-open-note p{margin:.15rem 0 0;font-size:.92rem}
 .storefront .ab-catalog-open-note a{font-size:.9rem;display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:.18em}
+
+.storefront .ab-hero-carousel{touch-action:pan-y}
+.storefront .ab-hero-carousel-bar{position:absolute;z-index:2;inset:auto 16px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.45rem .7rem;padding:.45rem .5rem .45rem .85rem;color:#493438;background:#fff9f3;border:1px solid #d6c6bd;border-radius:.45rem}
+.storefront .ab-hero-carousel-current{min-width:0;line-height:1.2}
+.storefront .ab-hero-carousel-current a{display:block;color:#563340;font-size:.925rem;font-weight:650;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:.18em}
+.storefront .ab-hero-carousel-current small{display:block;margin-top:.18rem;color:#654a51;font-size:.75rem}
+.storefront .ab-hero-carousel-controls{display:flex;gap:.25rem}
+.storefront .ab-hero-carousel-controls button{display:inline-grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:1px solid #bca9a2;border-radius:.3rem;background:#fffdf9;color:#563340;font:inherit;font-size:1.5rem;line-height:1;cursor:pointer}
+.storefront .ab-hero-carousel-controls [data-hero-rotation]{font-size:1rem}
+.storefront .ab-hero-carousel-controls button:hover{background:#f4e3e3}
+.storefront .ab-hero-carousel :is(button,a):focus-visible{outline:2px solid #743f51;outline-offset:2px}
+.storefront .ab-hero-carousel-error{grid-column:1/-1;color:#743f51}
+@media (max-width:480px){
+  .storefront .ab-hero-carousel-bar{inset:auto 7px 7px;padding:.3rem .35rem .3rem .5rem;gap:.35rem}
+  .storefront .ab-hero-carousel-current a{font-size:.8rem}
+}
+.storefront .ab-hero-art .ab-hero-carousel-photo{height:calc(100% - 70px);padding-top:8px;object-fit:contain;object-position:center}
