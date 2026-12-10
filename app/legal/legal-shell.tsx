@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { getPublicLegalConfig } from "../../lib/legal-config";
 import styles from "./legal.module.css";
+import { storefrontSalesNotice, storefrontSalesPaused } from "../../lib/storefront-sales-mode";
 
 type LegalShellProps = {
   eyebrow: string;
@@ -38,11 +39,12 @@ export default function LegalShell({ eyebrow, title, lead, children }: LegalShel
           aria-live="polite"
         >
           <strong>
-            {config.launchReady
+            {storefrontSalesPaused ? storefrontSalesNotice : config.launchReady
               ? "Dane formalne sklepu są skonfigurowane."
               : "Sprzedaż jest technicznie blokowana do czasu uzupełnienia wymaganych danych."}
           </strong>
-          {!config.launchReady && (
+          {storefrontSalesPaused && <p>Witryna prezentuje kolekcję i umożliwia kontakt z pracownią. Nie przyjmuje zamówień ani płatności online.</p>}
+          {!storefrontSalesPaused && !config.launchReady && (
             <>
               <p>
                 Ta wersja dokumentów jest gotowa strukturalnie, ale nie może zastępować prawdziwych danych sprzedawcy i producenta.

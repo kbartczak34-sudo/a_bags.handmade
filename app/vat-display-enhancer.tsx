@@ -1,5 +1,7 @@
 "use client";
 
+import { storefrontSalesPaused } from "../lib/storefront-sales-mode";
+
 import { useEffect } from "react";
 
 type VatMode = "active_23" | "exempt" | "unknown";
@@ -123,7 +125,8 @@ function enhanceStorefrontPrices(status: LegalStatus) {
       note.style.opacity = ".62";
       price.insertAdjacentElement("afterend", note);
     }
-    setTextIfChanged(note, status.vatLabel);
+    if (storefrontSalesPaused) setTextIfChanged(note, "Cena do potwierdzenia w pracowni");
+    else setTextIfChanged(note, status.vatLabel);
   });
 }
 

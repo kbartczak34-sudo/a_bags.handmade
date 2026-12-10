@@ -1,3 +1,4 @@
+import { storefrontSalesPaused } from "../../../../lib/storefront-sales-mode";
 import { isAdminRequest } from "../../../../lib/admin-auth";
 import { getPublicLegalConfig } from "../../../../lib/legal-config";
 import { listAdminProducts } from "../../../../lib/products";
@@ -84,11 +85,12 @@ export async function GET(request: Request) {
   }
 
   const technicalReady = Object.values(technical).every(Boolean);
-  const launchReady = technicalReady && legal.launchReady && productCompliance.ready;
+  const launchReady = !storefrontSalesPaused && technicalReady && legal.launchReady && productCompliance.ready;
 
   return json({
     checkedAt: new Date().toISOString(),
     launchReady,
+    onlineSalesPaused: storefrontSalesPaused,
     checkoutGate: launchReady ? "ready" : "blocked",
     stripeMode,
     liveWebhookConfirmed,

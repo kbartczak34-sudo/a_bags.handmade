@@ -1,3 +1,4 @@
+import { storefrontSalesPaused, storefrontSalesPausedError } from "../../../lib/storefront-sales-mode";
 import { standardShippingAmount } from "../../../lib/catalog";
 import { getOrderSettings } from "../../../lib/orders";
 import { findVisibleProductsByIds } from "../../../lib/products";
@@ -109,6 +110,7 @@ function addProductLineItem(
 }
 
 export async function POST(request: Request) {
+  if (storefrontSalesPaused) return json(storefrontSalesPausedError, 503);
   let payload: ReturnType<typeof parsePayload>;
   try {
     payload = parsePayload(await request.json());

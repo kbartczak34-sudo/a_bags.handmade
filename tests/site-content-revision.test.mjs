@@ -144,6 +144,7 @@ test("public product sheet shows the maker's confirmed facts and a model-specifi
       "../../../lib/products": { findVisibleProductsByIds: async ids => new Map(ids.includes("rose") ? [["rose", product]] : []) },
       "../../../lib/product-url": { productPath: id => "/torebki/" + id, storefrontOrigin: "https://abagshandmade.pl" },
       "../../../lib/site-content": store,
+      "../../../lib/storefront-sales-mode": loadModule(readFileSync("lib/storefront-sales-mode.ts", "utf8"), {}),
       "../../../lib/site-content-shared": shared,
     });
     const read = async (id) => route.GET(new Request("https://abagshandmade.pl/torebki/" + id), { params: Promise.resolve({ id }) });

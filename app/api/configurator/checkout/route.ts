@@ -1,3 +1,4 @@
+import { storefrontSalesPaused, storefrontSalesPausedError } from "../../../../lib/storefront-sales-mode";
 import { standardShippingAmount } from "../../../../lib/catalog";
 
 const TERMS_VERSION = "2026-08-22";
@@ -34,6 +35,7 @@ function classifyStripeError(status: number, error: { code?: string; type?: stri
 }
 
 export async function POST(request: Request) {
+  if (storefrontSalesPaused) return json(storefrontSalesPausedError, 503);
   let payload: ReturnType<typeof parsePayload>;
   try { payload = parsePayload(await request.json()); } catch { return json({ error: "Nieprawidłowe dane płatności.", code: "INVALID_JSON" }, 400); }
   if (!payload) return json({ error: "Wymagany jest istniejący Production Snapshot, prawidłowy e-mail oraz potwierdzenie regulaminu." }, 400);

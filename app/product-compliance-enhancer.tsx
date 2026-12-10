@@ -1,5 +1,7 @@
 "use client";
 
+import { storefrontSalesPaused } from "../lib/storefront-sales-mode";
+
 import { fetchPublicProducts } from "./public-products-client";
 import { useEffect, useState } from "react";
 
@@ -108,7 +110,7 @@ function enhanceCards(products: ProductCompliance[]) {
     identifier.textContent = product.productIdentifier
       ? `Identyfikator: ${product.productIdentifier}`
       : "Dane identyfikacji i bezpieczeństwa są uzupełniane przed uruchomieniem sprzedaży.";
-    note.append(identifier);
+    if (product.productIdentifier || !storefrontSalesPaused) note.append(identifier);
 
     const link = document.createElement("a");
     link.href = "/bezpieczenstwo-produktow";

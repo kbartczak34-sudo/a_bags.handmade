@@ -161,3 +161,7 @@
 @media (max-width: 600px) {
   .ab-catalog-skeleton:last-child { display: none; }
 }
+
+.storefront .ab-catalog-open-note{display:flex;align-items:center;justify-content:space-between;gap:.45rem 1rem;flex-wrap:wrap;padding:.9rem 1rem;background:#fff9f5;border:1px solid var(--ab-line);border-radius:.5rem;margin-bottom:1.75rem;color:var(--ab-ink)}
+.storefront .ab-catalog-open-note p{margin:.15rem 0 0;font-size:.92rem}
+.storefront .ab-catalog-open-note a{font-size:.9rem;display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:.18em}
