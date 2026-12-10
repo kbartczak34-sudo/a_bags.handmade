@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { storefrontPrivacyNotice } from "../lib/storefront-sales-mode";
 
 const PRIVACY_COOKIE = "abags-external-content";
 
@@ -19,7 +20,7 @@ export default async function PrivacyConsentBanner() {
     >
       <strong>Prywatność i treści zewnętrzne</strong>
       <p>
-        Koszyk i wybór płatności korzystają z mechanizmów niezbędnych do działania sklepu.
+        {storefrontPrivacyNotice}{" "}
         Osadzone treści z Instagrama są opcjonalne i mogą łączyć się z serwisem Meta.
         Szczegóły: <a href="/cookies">polityka cookies</a>.
       </p>
