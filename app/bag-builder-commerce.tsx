@@ -83,9 +83,12 @@ function label(key: string, value: string) {
 
 function adminAllows(settings: Settings, family: Exclude<Family, "">, key: ConstructionKey, value: string) {
   if (key === "accent") return true;
-  if (key === "handles") return settings.compatibility.handles[family].includes(value as Handles);
-  if (key === "strap") return settings.compatibility.straps[family].includes(value as Strap);
-  return settings.compatibility.flaps[family].includes(value as Flap);
+  // A freshly published client can briefly read an older settings snapshot.
+  // Missing admin rows must not crash the storefront; the independent Agata
+  // evidence rule below still bounds the options while the rows catch up.
+  if (key === "handles") return settings.compatibility?.handles?.[family]?.includes(value as Handles) ?? true;
+  if (key === "strap") return settings.compatibility?.straps?.[family]?.includes(value as Strap) ?? true;
+  return settings.compatibility?.flaps?.[family]?.includes(value as Flap) ?? true;
 }
 
 function compatible(settings: Settings, family: Exclude<Family, "">, key: ConstructionKey, value: string) {
@@ -187,7 +190,7 @@ export default function BagBuilderCommerce() {
   const price = useMemo(() => {
     if (!settings?.pricingEnabled || !config.family) return null;
     const base = settings.familyBaseCents[config.family];
-    if (base === null) return null;
+    if (typeof base !== "number" || !Number.isFinite(base)) return null;
     let total = base;
     const rows: Array<{ label: string; cents: number }> = [{ label: `Fason · ${label("family", config.family)}`, cents: base }];
     const add = (name: string, cents: number) => { if (cents > 0) rows.push({ label: name, cents }); total += cents; };

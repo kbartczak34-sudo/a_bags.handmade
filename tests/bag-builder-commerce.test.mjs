@@ -90,3 +90,20 @@ test("commerce layer is mounted into the live customizer and styled after 3D", (
   assert.match(layout, /bag-builder-commerce\.css/);
   assert.match(layout, /bag-builder-admin\.css/);
 });
+
+test("an older settings snapshot cannot crash a new family or bypass construction evidence", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const { default: ts } = await import("typescript");
+  const block = commerce.slice(commerce.indexOf("function adminAllows"), commerce.indexOf("function buildV2Source"));
+  const compiled = ts.transpileModule(block, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  const compatible = runInNewContext(compiled + ";compatible;", {
+    FIDELITY_KEYS: { handles: "handles", strap: "straps", flap: "flaps" },
+    isAgataBuilderConstructionSupported: (family, key, value) =>
+      family === "phone-pouch" && key === "straps" && value === "crochet-braid",
+  });
+  const old = { compatibility: { handles: {}, straps: {}, flaps: {} } };
+  assert.equal(compatible(old, "phone-pouch", "strap", "crochet-braid"), true);
+  assert.equal(compatible(old, "phone-pouch", "strap", "chain"), false);
+  assert.equal(compatible({ compatibility: { straps: { "phone-pouch": ["none"] } } },
+    "phone-pouch", "strap", "crochet-braid"), false);
+});

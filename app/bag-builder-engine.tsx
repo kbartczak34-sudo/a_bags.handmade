@@ -237,6 +237,7 @@ function FamilyChoices({ config, onFamily, onModel }: {
   return <fieldset className="abags-builder-group" data-abags-reference-models="true">
     <legend><span>01</span>Fason</legend>
     <div className="abags-builder-options">
+      {ABAGS_REFERENCE_MODELS.filter(model => model.id === "chocolate-phone-pouch").map(renderModel)}
       {ABAGS_REFERENCE_MODELS.filter(model => !("collection" in model)).map(renderModel)}
       {FAMILIES.filter(option => option.value && option.value !== "tall-tote" && option.value !== "shoulder" && option.value !== "crescent" && option.value !== "phone-pouch").map(option => <button
         key={option.value} type="button" className={!selected && config.family === option.value ? "is-active" : ""}
@@ -245,7 +246,7 @@ function FamilyChoices({ config, onFamily, onModel }: {
         <span className="abags-builder-family-thumb" data-family={option.value} aria-hidden="true"><span /></span>
         <span className="abags-builder-option-copy"><strong>{option.label}</strong><small>{option.description}</small></span>
       </button>)}
-      {ABAGS_REFERENCE_MODELS.filter(model => "collection" in model).map(renderModel)}
+      {ABAGS_REFERENCE_MODELS.filter(model => "collection" in model && model.id !== "chocolate-phone-pouch").map(renderModel)}
     </div>
   </fieldset>;
 }
