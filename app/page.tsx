@@ -31,7 +31,7 @@ const defaultHeroSrcSet = [480, 768, 1024, 1536]
   .map((width) => `/images/limitowana-kolekcja-${width}.webp ${width}w`)
   .join(", ");
 // The square source fills the taller side of the crop on tablet/desktop.
-const defaultHeroSizes = "(max-width: 600px) calc(100vw - 32px), (max-width: 800px) 520px, (max-width: 1120px) 560px, max(630px, min(calc(52vw - 28px), 908px))";
+const defaultHeroSizes = "(max-width: 600px) calc(100vw - 20px), (max-width: 800px) 520px, (max-width: 1120px) 560px, max(630px, min(calc(52vw - 28px), 908px))";
 
 const priceFormatter = new Intl.NumberFormat("pl-PL", {
   style: "currency",

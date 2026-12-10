@@ -130,9 +130,11 @@ export default function StorefrontHeroCarousel({ products, cover }: Props) {
       ) : (
         <img className="hero-product-photo" sizes={cover.sizes} srcSet={cover.srcSet} src={cover.imageUrl} alt={cover.alt} fetchPriority="high" decoding="async" />
       )}
+      <span className="ab-hero-mobile-edition"><Icon name="thread" size={14}/>Kolekcja Agaty</span>
       {!active && <div className="ab-hero-label"><span>Ręcznie. Oczko po oczku.</span><p>Małe dzieło,<br/><em>które zabierzesz ze sobą.</em></p></div>}
       {slides.length ? (
         <div className="ab-hero-carousel-bar">
+          <progress className="ab-hero-mobile-progress" aria-hidden="true" max={slides.length} value={activeIndex + 1} />
           <div className="ab-hero-carousel-current" aria-live={autoAdvance ? "off" : "polite"} aria-atomic="true">
             <a href={active ? productPath(active.id) : "#kolekcja"}>{active?.name ?? "Zobacz kolekcję"}</a>
             <small>{active ? `${activeIndex + 1} / ${slides.length}` : `${slides.length} w kolekcji`}</small>

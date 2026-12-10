@@ -182,3 +182,125 @@
   .storefront .ab-hero-carousel-current a{font-size:.8rem}
 }
 .storefront .ab-hero-art .ab-hero-carousel-photo{height:calc(100% - 70px);padding-top:8px;object-fit:contain;object-position:center}
+
+/* Mobile lookbook: reserve the photo and control area even before the catalog loads. */
+.storefront .ab-hero-mobile-edition,
+.storefront .ab-hero-mobile-progress{display:none}
+
+@media (max-width:600px){
+  .storefront .ab-hero-art.ab-hero-carousel{
+    --ab-gallery-dock:4.65rem;
+    width:auto;
+    height:calc(clamp(270px,92vw,460px) + var(--ab-gallery-dock));
+    aspect-ratio:auto;
+    margin:10px 10px 0;
+    border-radius:2.55rem .65rem .65rem;
+    background:radial-gradient(ellipse at 42% 42%,#faf0e5,#ebe0d6 66%,#e0caba);
+    isolation:isolate;
+    touch-action:pan-y pinch-zoom;
+  }
+
+  .storefront .ab-hero-art.ab-hero-carousel .hero-product-photo{
+    height:calc(100% - var(--ab-gallery-dock));
+    object-position:center;
+  }
+  .storefront .ab-hero-art.ab-hero-carousel .ab-hero-carousel-photo{
+    padding:0;
+    object-fit:contain;
+  }
+
+  .storefront .ab-hero-mobile-edition{
+    position:absolute;
+    inset:12px 12px auto auto;
+    z-index:1;
+    display:inline-flex;
+    align-items:center;
+    gap:.4rem;
+    background:#fff9f3;
+    color:#50303c;
+    border-radius:999px;
+    padding:.48rem .7rem;
+    font-size:.65rem;
+    line-height:1;
+    font-weight:750;
+    letter-spacing:.075em;
+    text-transform:uppercase;
+    pointer-events:none;
+  }
+
+  .storefront .ab-hero-carousel-bar,
+  .storefront .ab-hero-carousel .ab-hero-caption{
+    position:absolute;
+    box-sizing:border-box;
+    inset:auto 0 0;
+    min-height:var(--ab-gallery-dock);
+    background:#482c37;
+    color:#fff9f2;
+    border:0;
+    border-radius:0;
+    padding:.72rem .72rem .55rem .95rem;
+  }
+  .storefront .ab-hero-carousel .ab-hero-caption{
+    z-index:2;
+    display:flex;
+  }
+  .storefront .ab-hero-carousel-current a{
+    display:flex;
+    align-items:center;
+    min-height:44px;
+    margin-block:-.35rem -.4rem;
+    color:#fff9f2;
+    font-size:.92rem;
+    font-weight:750;
+    line-height:1.15;
+  }
+  .storefront .ab-hero-carousel-current small{
+    color:#f1d8ce;
+    font-size:.69rem;
+    font-variant-numeric:tabular-nums;
+    letter-spacing:.03em;
+  }
+  .storefront .ab-hero-carousel-controls button{
+    border-color:#9c7981;
+    border-radius:50%;
+    color:#fff9f2;
+    background:#593742;
+  }
+  .storefront .ab-hero-carousel-controls button:hover{background:#734857}
+  .storefront .ab-hero-carousel-controls button:last-child{
+    background:#fff3e7;
+    color:#482c37;
+    border-color:#fff3e7;
+  }
+  .storefront .ab-hero-carousel :is(button,a):focus-visible{outline-color:#ffdcbb}
+  .storefront .ab-hero-carousel-error{color:#fff3e7}
+  .storefront .ab-hero-mobile-progress{
+    appearance:none;
+    display:block;
+    position:absolute;
+    inset:0 0 auto;
+    height:3px;
+    width:100%;
+    border:0;
+    background:#74535d;
+    color:#f3c8a9;
+  }
+  .storefront .ab-hero-mobile-progress::-webkit-progress-bar{background:#74535d}
+  .storefront .ab-hero-mobile-progress::-webkit-progress-value{background:#f3c8a9}
+  .storefront .ab-hero-mobile-progress::-moz-progress-bar{background:#f3c8a9}
+
+  .storefront .ab-hero-copy{
+    padding:1.35rem clamp(1.15rem,5.5vw,2rem) 1.65rem;
+    background:linear-gradient(180deg,var(--ab-paper),#f8eee5);
+  }
+  .storefront .ab-hero h1{
+    font-size:clamp(2.65rem,11.3vw,4.2rem);
+    line-height:.97;
+    margin-bottom:.85rem;
+    overflow-wrap:anywhere;
+  }
+  .storefront .ab-hero-lead{line-height:1.58}
+  .storefront .ab-hero-actions{margin-top:1.05rem}
+  .storefront .ab-hero-actions .ab-text-button{min-height:44px}
+}
+
