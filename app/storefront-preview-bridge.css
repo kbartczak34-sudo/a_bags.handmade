@@ -290,6 +290,7 @@
   .storefront .ab-hero-mobile-progress::-moz-progress-bar{background:#f3c8a9}
 
   .storefront .ab-hero-copy{
+    min-height:0;
     padding:1.35rem clamp(1.15rem,5.5vw,2rem) 1.65rem;
     background:linear-gradient(180deg,var(--ab-paper),#f8eee5);
   }
