@@ -61,11 +61,8 @@ export default function SocialQuickLinks() {
           display: flex;
           gap: 9px;
           padding: 8px;
-          border: 1px solid color-mix(in srgb, #5a4245 12%, transparent);
-          border-radius: 999px;
-          background: color-mix(in srgb, #fffaf8 56%, transparent);
-          box-shadow: 0 12px 32px rgba(90, 66, 69, 0.11);
-          backdrop-filter: blur(16px);
+          border: 1px solid transparent;
+          background: transparent;
         }
         .social-quick-links a {
           width: 46px;
@@ -74,23 +71,32 @@ export default function SocialQuickLinks() {
           place-items: center;
           border-radius: 50%;
           color: #5a4245;
-          background: color-mix(in srgb, #fbf6f2 46%, transparent);
+          background: transparent;
+          border: 1px solid rgb(90 66 69 / 48%);
+          box-shadow: inset 0 0 0 1px rgb(255 250 248 / 76%);
+          box-sizing: border-box;
           text-decoration: none;
-          transition: transform 180ms ease, background 180ms ease, color 180ms ease;
+          transition: transform 180ms ease, border-color 180ms ease;
         }
-        .social-quick-links a:hover {
-          transform: translateY(-2px);
-          color: #fffaf8;
-          background: #b87880;
+        @media (hover: hover) {
+          .social-quick-links a:hover {
+            transform: translateY(-2px);
+            border-color: #5a4245;
+          }
         }
         .social-quick-links a:focus-visible {
-          outline: 3px solid rgba(184, 120, 128, 0.36);
+          outline: 2px solid #5a4245;
           outline-offset: 3px;
         }
         .social-quick-links svg {
           width: 22px;
           height: 22px;
           fill: currentColor;
+          overflow: visible;
+          paint-order: stroke fill;
+          stroke: #fffaf8;
+          stroke-width: 1.65;
+          stroke-linejoin: round;
         }
         .social-quick-links span {
           position: absolute;
