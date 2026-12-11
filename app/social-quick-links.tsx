@@ -63,8 +63,8 @@ export default function SocialQuickLinks() {
           padding: 8px;
           border: 1px solid color-mix(in srgb, #5a4245 12%, transparent);
           border-radius: 999px;
-          background: color-mix(in srgb, #fffaf8 90%, transparent);
-          box-shadow: 0 16px 44px rgba(90, 66, 69, 0.16);
+          background: color-mix(in srgb, #fffaf8 56%, transparent);
+          box-shadow: 0 12px 32px rgba(90, 66, 69, 0.11);
           backdrop-filter: blur(16px);
         }
         .social-quick-links a {
@@ -74,7 +74,7 @@ export default function SocialQuickLinks() {
           place-items: center;
           border-radius: 50%;
           color: #5a4245;
-          background: #fbf6f2;
+          background: color-mix(in srgb, #fbf6f2 46%, transparent);
           text-decoration: none;
           transition: transform 180ms ease, background 180ms ease, color 180ms ease;
         }
