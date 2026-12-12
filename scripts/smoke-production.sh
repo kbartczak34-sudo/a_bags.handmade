@@ -71,6 +71,7 @@ site_content_has_developer_credit() {
 site_content_contract_ready() {
   local body="$TMP_DIR/site-content.body"
 
+  node scripts/verify-owner-site-contract.mjs "$body" || return 1
   grep -Fq "Ręcznie szydełkowane" "$body" || return 1
   grep -Fq "Porozmawiajmy o Twojej nowej torebce" "$body" || return 1
   grep -Fq "Zostaw swoją opinię" "$body" || return 1
@@ -178,6 +179,7 @@ grep -Fq "Zgłoś zwrot lub reklamację" "$TMP_DIR/customer-case-form.body" || f
 
 admin_code="$(assert_protected "/api/admin/status" "admin")"
 cases_admin_code="$(assert_protected "/api/admin/customer-cases" "admin-cases")"
+site_admin_code="$(assert_protected "/api/admin/site-content" "admin-site-content")"
 
 # A successful HTTP storefront is not enough: every customer-facing builder decision
 # must produce a distinct verified composited realtime frame in the deployed production build.
@@ -194,4 +196,6 @@ echo "- crochet-accurate storefront terminology: present"
 echo "- returns/complaints form: 200"
 echo "- admin status API: protected (HTTP $admin_code)"
 echo "- admin customer-cases API: protected (HTTP $cases_admin_code)"
+echo "- admin site-content API: protected (HTTP $site_admin_code)"
+echo "- public owner-managed catalog contract and revision: valid"
 echo "- all eight Bag Builder decisions visibly redraw the verified realtime composition: yes"
